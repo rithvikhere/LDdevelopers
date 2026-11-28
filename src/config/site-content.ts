@@ -152,7 +152,8 @@ export const siteContent = {
   // Gallery page (/gallery)
   galleryPage: {
     eyebrow: "Gallery",
-    title: "Spaces We\u2019ve Shaped.",
+    titleLead: "Spaces We\u2019ve",
+    titleAccent: "Shaped.",
     lead: "Homes, villas and commercial spaces we\u2019ve built, from the first footing to the final finish.",
     pendingNote: "Project photos are on their way. These tiles hold their places until then.",
     placeholderCaption: "Photo coming soon",

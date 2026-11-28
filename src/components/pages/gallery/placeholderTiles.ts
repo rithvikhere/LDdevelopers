@@ -1,7 +1,7 @@
 /**
  * Placeholder tiles for the gallery while the client's project photos are on their way.
- * Each tile is an inline SVG (data URI) in one of the brand's "material" colours — the same material-board idea
- * as the Explore cards — with a single, simple architectural shape. Replace them by adding real photos to
+ * Each tile is an inline SVG (data URI) in one of the Gallery's fresh "seafoam & coral" colours (seafoam, teal,
+ * coral, butter, lilac, sky, blush, pine) with a single, simple architectural shape. Replace them by adding real photos to
  * siteAssets.gallery; the page switches over automatically.
  */
 
@@ -9,14 +9,14 @@ type Palette = { bg: string; shape: string; accent: string };
 type Motif = "arch" | "gable" | "towers" | "steps" | "colonnade" | "window" | "sun";
 
 const PALETTES: Record<string, Palette> = {
-  sage: { bg: "#CADCAE", shape: "#2F4E26", accent: "#E67514" },
-  forest: { bg: "#1F4D2B", shape: "#D3ECCD", accent: "#E6B24A" },
-  terracotta: { bg: "#B65A34", shape: "#F3E6D8", accent: "#2B1A12" },
-  charcoal: { bg: "#262626", shape: "#E9E4DA", accent: "#E67514" },
-  brass: { bg: "#C9A24D", shape: "#2A2418", accent: "#F5F0E1" },
-  mint: { bg: "#D3ECCD", shape: "#14532D", accent: "#B65A34" },
-  azure: { bg: "#7DB6EC", shape: "#0F2A47", accent: "#F5F7F0" },
-  stone: { bg: "#E4DFD3", shape: "#212121", accent: "#06923E" },
+  seafoam: { bg: "#BFE6DA", shape: "#0F4C4A", accent: "#F2795B" },
+  teal: { bg: "#0F4C4A", shape: "#DCF3EC", accent: "#F5D77A" },
+  coral: { bg: "#F2795B", shape: "#FFF3EC", accent: "#0F3D3A" },
+  butter: { bg: "#F5D77A", shape: "#0F3D3A", accent: "#F2795B" },
+  lilac: { bg: "#CDBDF0", shape: "#2E2457", accent: "#FFF6E8" },
+  sky: { bg: "#9ED2F0", shape: "#0E3550", accent: "#F2795B" },
+  blush: { bg: "#F7CFC4", shape: "#7A2E22", accent: "#0F4C4A" },
+  pine: { bg: "#1E5E4E", shape: "#F5D77A", accent: "#F7CFC4" },
 };
 
 /** Draw one motif inside a w×h box (all shapes sized from the box so every aspect ratio works). */
@@ -103,7 +103,7 @@ const drawMotif = (motif: Motif, w: number, h: number, p: Palette): string => {
       // a half sun resting on a plinth
       return `<path d="M${cx - r} ${plinth} A${r} ${r} 0 0 1 ${cx + r} ${plinth} Z" fill="${p.accent}"/>
         <rect x="${w * 0.1}" y="${plinth}" width="${w * 0.8}" height="${h * 0.09}" fill="${p.shape}"/>
-        <rect x="${w * 0.18}" y="${plinth + h * 0.09}" width="${w * 0.64}" height="${ground - plinth - h * 0.09}" fill="${p.shape}" opacity="0.72"/>`;
+        <rect x="${w * 0.18}" y="${plinth + h * 0.09}" width="${w * 0.64}" height="${ground - plinth - h * 0.09}" fill="${p.shape}" opacity="0.9"/>`;
     }
   }
 };
@@ -114,22 +114,22 @@ const tileSvg = (motif: Motif, palette: Palette, w: number, h: number) =>
   )}`;
 
 const SPECS: { motif: Motif; palette: keyof typeof PALETTES; h: number; title: string }[] = [
-  { motif: "gable", palette: "sage", h: 900, title: "Residences" },
-  { motif: "towers", palette: "charcoal", h: 750, title: "Commercial" },
-  { motif: "arch", palette: "terracotta", h: 1000, title: "Facades" },
-  { motif: "window", palette: "azure", h: 640, title: "Interiors" },
-  { motif: "colonnade", palette: "stone", h: 820, title: "Villas" },
-  { motif: "steps", palette: "forest", h: 700, title: "On site" },
-  { motif: "sun", palette: "brass", h: 880, title: "Landscapes" },
-  { motif: "gable", palette: "mint", h: 660, title: "Duplexes" },
-  { motif: "arch", palette: "charcoal", h: 960, title: "Entrances" },
-  { motif: "towers", palette: "sage", h: 800, title: "Apartments" },
-  { motif: "window", palette: "terracotta", h: 720, title: "Details" },
-  { motif: "colonnade", palette: "forest", h: 900, title: "Courtyards" },
-  { motif: "sun", palette: "azure", h: 620, title: "Terraces" },
-  { motif: "steps", palette: "stone", h: 860, title: "Staircases" },
-  { motif: "arch", palette: "brass", h: 740, title: "Gateways" },
-  { motif: "gable", palette: "charcoal", h: 940, title: "Homes" },
+  { motif: "gable", palette: "seafoam", h: 900, title: "Residences" },
+  { motif: "towers", palette: "teal", h: 750, title: "Commercial" },
+  { motif: "arch", palette: "coral", h: 1000, title: "Facades" },
+  { motif: "window", palette: "sky", h: 640, title: "Interiors" },
+  { motif: "colonnade", palette: "blush", h: 820, title: "Villas" },
+  { motif: "steps", palette: "pine", h: 700, title: "On site" },
+  { motif: "sun", palette: "butter", h: 880, title: "Landscapes" },
+  { motif: "gable", palette: "lilac", h: 660, title: "Duplexes" },
+  { motif: "arch", palette: "teal", h: 960, title: "Entrances" },
+  { motif: "towers", palette: "seafoam", h: 800, title: "Apartments" },
+  { motif: "window", palette: "coral", h: 720, title: "Details" },
+  { motif: "colonnade", palette: "pine", h: 900, title: "Courtyards" },
+  { motif: "sun", palette: "sky", h: 620, title: "Terraces" },
+  { motif: "steps", palette: "blush", h: 860, title: "Staircases" },
+  { motif: "arch", palette: "butter", h: 740, title: "Gateways" },
+  { motif: "gable", palette: "teal", h: 940, title: "Homes" },
 ];
 
 export type GalleryTile = {
