@@ -52,10 +52,11 @@ const surfaces = {
     backgroundColor: "#E67514",
     backgroundImage: `${brick}, linear-gradient(160deg, #EF8C36 0%, #E67514 52%, #D0640C 100%)`,
   },
-  // charcoal, lit from above
+  // deep seafoam slate (matches the /gallery page palette)
   gallery: {
-    backgroundColor: "#2A2A2A",
-    backgroundImage: "radial-gradient(110% 70% at 50% 0%, rgba(211,236,205,0.13) 0%, rgba(211,236,205,0) 62%), linear-gradient(180deg, #2E2E2E 0%, #262626 100%)",
+    backgroundColor: "#144946",
+    backgroundImage: `${grain}, radial-gradient(110% 70% at 50% 0%, rgba(220,239,233,0.18) 0%, rgba(220,239,233,0) 64%), linear-gradient(170deg, #1B5E5A 0%, #134744 52%, #0D3533 100%)`,
+    backgroundBlendMode: "soft-light, normal, normal",
   },
   // brushed brass
   achievements: {
@@ -183,18 +184,18 @@ export const ExploreBento: React.FC = () => {
             </CardLink>
           </motion.li>
 
-          {/* Gallery — charcoal, three prints of the house */}
+          {/* Gallery — deep seafoam slate, three prints of the house */}
           <motion.li
             variants={reveal}
             data-reveal
             className="min-h-[470px] md:min-h-0 md:col-start-2 md:row-start-2 md:row-span-2 lg:col-span-3 lg:col-start-10 lg:row-start-2 lg:row-span-2"
           >
-            <CardLink href={gallery.href} style={surfaces.gallery} className="flex-col justify-end p-7 sm:p-8 text-[#D3ECCD] ring-1 ring-inset ring-white/[0.07]">
+            <CardLink href={gallery.href} style={surfaces.gallery} className="flex-col justify-end p-7 sm:p-8 text-[#DCEFE9] ring-1 ring-inset ring-white/[0.1]">
               <GalleryPrints className="absolute inset-x-4 top-7 h-[62%]" />
               <div className="relative">
                 <Title className="text-[2.6rem] sm:text-5xl">{gallery.label}</Title>
-                <Line className="text-[#D3ECCD]/75">{gallery.line}</Line>
-                <ArrowChip className="mt-6 w-12 h-12 bg-[#D3ECCD] text-[#212121]" />
+                <Line className="text-[#DCEFE9]/80">{gallery.line}</Line>
+                <ArrowChip className="mt-6 w-12 h-12 bg-[#DCEFE9] text-[#0F3D3A]" />
               </div>
             </CardLink>
           </motion.li>

@@ -145,9 +145,9 @@ export const HeroSection: React.FC = () => {
             levels={7}
             scale={220}
             speed={0.7}
-            pointerStrength={0.35}
-            smoothing={0.05}
-            rippleStrength={0.25}
+            pointerStrength={0.04}
+            smoothing={0.02}
+            rippleStrength={0.02}
             className="absolute inset-0 [mask-image:radial-gradient(ellipse_92%_85%_at_50%_45%,#000_55%,transparent_100%)] [-webkit-mask-image:radial-gradient(ellipse_92%_85%_at_50%_45%,#000_55%,transparent_100%)]"
           />
         </motion.div>
