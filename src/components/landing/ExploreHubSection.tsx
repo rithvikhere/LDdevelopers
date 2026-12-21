@@ -154,7 +154,7 @@ const ScrollExploreHeading: React.FC<{
  * slides up over the sticky hero while scrolling.
  *
  * The primary navigation system of the public website: the scroll-driven "Explore Our World" heading,
- * then a bento of five destination cards (About, Services, Construction Options, Gallery, Achievements).
+ * then a bento of four destination cards (Services, About, Gallery, Achievements).
  * Contact is not repeated here — it is Section 03, directly below.
  */
 export const ExploreHubSection: React.FC = () => {

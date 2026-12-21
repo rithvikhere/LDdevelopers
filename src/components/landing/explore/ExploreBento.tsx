@@ -10,7 +10,6 @@ import {
   DraftingRing,
   GalleryPrints,
   KeystoneArch,
-  PlotBlocks,
   Rosette,
 } from "@/components/landing/explore/ExploreIllustrations";
 
@@ -30,8 +29,6 @@ const reveal: Variants = {
 /* Surface textures — each card is a different building material (solid colour underneath as a fallback) */
 const grain =
   "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.6'/%3E%3C/svg%3E\")";
-const brick =
-  "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='28'%3E%3Cpath d='M0 .5H56M0 14.5H56M.5 0V14M28.5 14V28' fill='none' stroke='%23212121' stroke-opacity='.09'/%3E%3C/svg%3E\")";
 
 const surfaces = {
   // sage plaster
@@ -47,15 +44,10 @@ const surfaces = {
       "linear-gradient(rgba(211,236,205,0.07) 1px, transparent 1px), linear-gradient(90deg, rgba(211,236,205,0.07) 1px, transparent 1px), radial-gradient(130% 130% at 100% 100%, #1D6E3D 0%, #14532D 55%, #0E3F22 100%)",
     backgroundSize: "26px 26px, 26px 26px, auto",
   },
-  // terracotta brickwork
-  options: {
-    backgroundColor: "#E67514",
-    backgroundImage: `${brick}, linear-gradient(160deg, #EF8C36 0%, #E67514 52%, #D0640C 100%)`,
-  },
-  // deep seafoam slate (matches the /gallery page palette)
+  // warm terracotta / coral (restores the brand orange pop beside forest green & matches /gallery accents)
   gallery: {
-    backgroundColor: "#144946",
-    backgroundImage: `${grain}, radial-gradient(110% 70% at 50% 0%, rgba(220,239,233,0.18) 0%, rgba(220,239,233,0) 64%), linear-gradient(170deg, #1B5E5A 0%, #134744 52%, #0D3533 100%)`,
+    backgroundColor: "#D96420",
+    backgroundImage: `${grain}, radial-gradient(110% 70% at 50% 0%, rgba(255,232,208,0.28) 0%, rgba(255,232,208,0) 62%), linear-gradient(165deg, #EA7D35 0%, #D96420 52%, #BC4E16 100%)`,
     backgroundBlendMode: "soft-light, normal, normal",
   },
   // brushed brass
@@ -109,21 +101,19 @@ const ArrowChip: React.FC<{ className: string; icon?: string }> = ({ className, 
 );
 
 /**
- * ExploreBento — Section 02's destinations as an interlocking bento of five cards, each its own material,
+ * ExploreBento — Section 02's destinations as an interlocking bento of four cards, each its own material,
  * size and illustration. Contact is not listed here (it is Section 03, right below).
  *
- *   Construction Options is the most visited destination, so it gets the largest card.
+ *   Services is the centerpiece destination, so it gets the largest card (7×2).
  *
- *   lg (12 cols)                                      md (2 cols)            phones (1 col)
- *   [ Options 5×2 ][ Services 7×1            ]        [ Options ×2    ]      Options
- *   [ Options     ][ About 4×1 ][ Gallery 3×2 ]       [ Services ][Gal]      Services
- *   [ Achievements 9×1        ][ Gallery    ]         [ About    ][   ]      About
- *                                                     [ Achievements  ]      Gallery · Achievements
+ *   lg (12 cols × 3 rows)                     md (2 cols)            phones (1 col)
+ *   [ Services 7×2     ][ About 5×1    ]      [ Services ×2   ]      Services
+ *   [ Services         ][ Gallery 5×2  ]      [ About  ][ Gal ]      About
+ *   [ Achievements 7×1 ][ Gallery      ]      [ Achiev ][     ]      Gallery · Achievements
  */
 export const ExploreBento: React.FC = () => {
   const cards = Object.fromEntries(siteContent.explore.cards.map((c) => [c.id, c]));
-  const { about, services, gallery, achievements } = cards;
-  const options = cards["construction-options"];
+  const { services, about, gallery, achievements } = cards;
 
   return (
     <MotionConfig reducedMotion="user">
@@ -133,37 +123,21 @@ export const ExploreBento: React.FC = () => {
           whileInView="show"
           viewport={{ once: true, margin: "0px 0px -10% 0px" }}
           variants={{ show: { transition: { staggerChildren: 0.07 } } }}
-          className="grid grid-cols-1 gap-4 sm:gap-5 md:grid-cols-2 md:auto-rows-[250px] lg:grid-cols-12 lg:auto-rows-[228px] xl:auto-rows-[244px]"
+          className="grid grid-cols-1 gap-4 sm:gap-5 md:grid-cols-2 md:auto-rows-[250px] lg:grid-cols-12 lg:auto-rows-[236px] xl:auto-rows-[252px]"
         >
-          {/* Construction Options — the most visited page, so the largest card: terracotta brickwork, blocks on a plot */}
+          {/* Services — largest card (7×2): deep forest green, house · villa · tower */}
           <motion.li
             variants={reveal}
             data-reveal
-            className="min-h-[360px] md:min-h-0 md:col-span-2 lg:col-span-5 lg:row-span-2 lg:col-start-1 lg:row-start-1"
+            className="min-h-[360px] md:min-h-0 md:col-span-2 lg:col-span-7 lg:row-span-2 lg:col-start-1 lg:row-start-1"
           >
-            <CardLink href={options.href} style={surfaces.options} className="flex-col justify-between p-7 sm:p-9 lg:p-10 text-[#212121]">
-              <div className="relative max-w-[88%] md:max-w-[52%] lg:max-w-[86%]">
-                <Title className="text-[2.75rem] sm:text-6xl md:text-5xl lg:text-[3.4rem] xl:text-[4.25rem]">{options.label}</Title>
-                <Line className="text-[#212121]">{options.line}</Line>
+            <CardLink href={services.href} style={surfaces.services} className="flex-col justify-between p-7 sm:p-9 lg:p-11 text-[#D3ECCD]">
+              <div className="relative max-w-[82%] md:max-w-[52%] lg:max-w-[58%]">
+                <Title className="text-[3rem] sm:text-6xl lg:text-[4.5rem] xl:text-[5rem]">{services.label}</Title>
+                <Line className="text-[#D3ECCD]/85 text-base sm:text-[17px]">{services.line}</Line>
               </div>
-              <ArrowChip className="relative w-12 h-12 bg-[#212121] text-[#FBE2C8]" />
-              <PlotBlocks className="absolute -right-1 bottom-1 w-[64%] max-w-[340px] md:w-[33%] md:right-6 lg:w-[80%] lg:max-w-[430px] lg:-right-3 lg:bottom-3" />
-            </CardLink>
-          </motion.li>
-
-          {/* Services — forest green, house · villa · tower */}
-          <motion.li
-            variants={reveal}
-            data-reveal
-            className="min-h-[260px] md:min-h-0 md:col-start-1 md:row-start-2 lg:col-span-7 lg:col-start-6 lg:row-start-1"
-          >
-            <CardLink href={services.href} style={surfaces.services} className="flex-col justify-between p-7 sm:p-9 text-[#D3ECCD]">
-              <div className="relative max-w-[56%] lg:max-w-[44%]">
-                <Title className="text-[2.6rem] sm:text-5xl">{services.label}</Title>
-                <Line className="text-[#D3ECCD]/80">{services.line}</Line>
-              </div>
-              <ArrowChip className="relative w-12 h-12 bg-[#D3ECCD] text-[#14532D]" />
-              <BuildingTrio className="absolute right-3 bottom-3 w-[58%] max-w-[390px] md:w-[62%] lg:w-[52%] lg:right-8" />
+              <ArrowChip className="relative w-12 h-12 lg:w-14 lg:h-14 bg-[#D3ECCD] text-[#14532D]" icon="w-5 h-5 lg:w-6 lg:h-6" />
+              <BuildingTrio className="absolute right-3 bottom-3 w-[68%] max-w-[440px] md:w-[54%] lg:w-[68%] lg:max-w-[520px] lg:right-6 lg:bottom-5" />
             </CardLink>
           </motion.li>
 
@@ -171,7 +145,7 @@ export const ExploreBento: React.FC = () => {
           <motion.li
             variants={reveal}
             data-reveal
-            className="min-h-[260px] md:min-h-0 md:col-start-1 md:row-start-3 lg:col-span-4 lg:col-start-6 lg:row-start-2"
+            className="min-h-[250px] md:min-h-0 md:col-start-1 md:row-start-2 lg:col-span-5 lg:col-start-8 lg:row-start-1"
           >
             <CardLink href={about.href} style={surfaces.about} className="flex-col justify-between p-7 sm:p-8 text-[#212121]">
               <DraftingRing className="absolute -z-10 -right-24 -bottom-44 w-[360px] lg:w-[400px]" />
@@ -180,22 +154,22 @@ export const ExploreBento: React.FC = () => {
                 <Line className="text-[#212121]/75">{about.line}</Line>
               </div>
               <ArrowChip className="relative w-12 h-12 bg-[#212121] text-[#D3ECCD]" />
-              <KeystoneArch className="absolute right-3 bottom-2 w-[44%] max-w-[205px]" />
+              <KeystoneArch className="absolute right-3 bottom-2 w-[42%] max-w-[205px]" />
             </CardLink>
           </motion.li>
 
-          {/* Gallery — deep seafoam slate, three prints of the house */}
+          {/* Gallery — warm terracotta / coral, three prints of the house */}
           <motion.li
             variants={reveal}
             data-reveal
-            className="min-h-[470px] md:min-h-0 md:col-start-2 md:row-start-2 md:row-span-2 lg:col-span-3 lg:col-start-10 lg:row-start-2 lg:row-span-2"
+            className="min-h-[450px] md:min-h-0 md:col-start-2 md:row-start-2 md:row-span-2 lg:col-span-5 lg:col-start-8 lg:row-start-2 lg:row-span-2"
           >
-            <CardLink href={gallery.href} style={surfaces.gallery} className="flex-col justify-end p-7 sm:p-8 text-[#DCEFE9] ring-1 ring-inset ring-white/[0.1]">
-              <GalleryPrints className="absolute inset-x-4 top-7 h-[62%]" />
+            <CardLink href={gallery.href} style={surfaces.gallery} className="flex-col justify-end p-7 sm:p-9 text-[#1E1612] ring-1 ring-inset ring-black/[0.06]">
+              <GalleryPrints className="absolute inset-x-4 top-5 h-[66%] lg:top-6 lg:h-[68%]" />
               <div className="relative">
                 <Title className="text-[2.6rem] sm:text-5xl">{gallery.label}</Title>
-                <Line className="text-[#DCEFE9]/80">{gallery.line}</Line>
-                <ArrowChip className="mt-6 w-12 h-12 bg-[#DCEFE9] text-[#0F3D3A]" />
+                <Line className="text-[#1E1612]/80">{gallery.line}</Line>
+                <ArrowChip className="mt-6 w-12 h-12 bg-[#1E1612] text-[#FBE6D4]" />
               </div>
             </CardLink>
           </motion.li>
@@ -204,7 +178,7 @@ export const ExploreBento: React.FC = () => {
           <motion.li
             variants={reveal}
             data-reveal
-            className="min-h-[260px] md:min-h-0 md:col-span-2 md:row-start-4 lg:col-span-9 lg:col-start-1 lg:row-start-3"
+            className="min-h-[250px] md:min-h-0 md:col-start-1 md:row-start-3 lg:col-span-7 lg:col-start-1 lg:row-start-3"
           >
             <CardLink href={achievements.href} style={surfaces.achievements} className="flex-col justify-between p-7 sm:p-9 text-[#212121]">
               {/* A sheen that sweeps across the brass on hover */}
@@ -216,15 +190,15 @@ export const ExploreBento: React.FC = () => {
                   hover: { x: "420%", transition: { duration: 1.1, ease: [0.4, 0, 0.2, 1] } },
                 }}
               />
-              <div className="relative max-w-[66%] sm:max-w-[55%] lg:max-w-[40%]">
+              <div className="relative max-w-[66%] sm:max-w-[56%] lg:max-w-[46%]">
                 <Title className="text-[2.3rem] sm:text-5xl">{achievements.label}</Title>
                 <Line className="text-[#212121]/80">{achievements.line}</Line>
               </div>
               <ArrowChip
-                className="relative w-12 h-12 bg-[#212121] text-[#E8C873] lg:absolute lg:right-9 lg:top-1/2 lg:-translate-y-1/2 lg:w-16 lg:h-16"
-                icon="w-5 h-5 lg:w-6 lg:h-6"
+                className="relative w-12 h-12 bg-[#212121] text-[#E8C873] lg:absolute lg:right-9 lg:top-1/2 lg:-translate-y-1/2 lg:w-14 lg:h-14"
+                icon="w-5 h-5"
               />
-              <Rosette className="absolute top-0 -right-1 h-[68%] sm:h-[86%] sm:right-[14%] md:right-[22%] lg:h-full lg:right-[24%]" />
+              <Rosette className="absolute top-0 -right-1 h-[68%] sm:h-[82%] md:h-[72%] lg:h-full lg:right-[18%]" />
             </CardLink>
           </motion.li>
         </motion.ul>

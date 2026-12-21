@@ -41,24 +41,22 @@ export const siteContent = {
     closeMenu: "Close menu",
   },
 
-  // Public website navigation — six independent content routes (used by the footer).
+  // Public website navigation — five independent content routes (used by the footer).
   // The Explore hub on the homepage is the primary navigation system.
   navigation: [
     { label: "About", href: "/about", id: "about" },
     { label: "Services", href: "/services", id: "services" },
-    { label: "Construction Options", href: "/construction-options", id: "construction-options" },
     { label: "Gallery", href: "/gallery", id: "gallery" },
     { label: "Contact", href: "/contact", id: "contact" },
     { label: "Achievements", href: "/achievements", id: "achievements" },
   ] as NavLink[],
 
-  // Homepage Section 02 — Explore hub (editorial index of the six content routes)
+  // Homepage Section 02 — Explore hub (editorial index of the five content routes)
   explore: {
     tag: "INDEX / EXPLORE",
     title: "Explore Our World",
     // Section 02 bento cards (Contact lives in Section 03, so it is not repeated here). Keep lines ≤ 6 words.
     cards: [
-      { id: "construction-options", label: "Construction Options", href: "/construction-options", line: "Choose what fits your plot." },
       { id: "services", label: "Services", href: "/services", line: "Homes, villas and commercial builds." },
       { id: "about", label: "About", href: "/about", line: "Who we are, how we build." },
       { id: "gallery", label: "Gallery", href: "/gallery", line: "Spaces we've shaped." },
@@ -80,24 +78,18 @@ export const siteContent = {
       },
       {
         number: "03",
-        label: "Construction Options",
-        href: "/construction-options",
-        description: "Explore plot dimensions, building formats, and construction possibilities.",
-      },
-      {
-        number: "04",
         label: "Gallery",
         href: "/gallery",
         description: "A visual collection of architectural and construction imagery.",
       },
       {
-        number: "05",
+        number: "04",
         label: "Contact",
         href: "/contact",
         description: "Connect with the company's architectural and development team.",
       },
       {
-        number: "06",
+        number: "05",
         label: "Achievements",
         href: "/achievements",
         description: "Completed projects, company experience, and verified milestones.",
@@ -122,15 +114,6 @@ export const siteContent = {
     title: "Holistic Architectural & Development Services",
     subtitle:
       "From bespoke residential sanctuaries to corporate commercial hubs and strategic land acquisitions, our expertise encompasses the full spectrum of modern construction.",
-  },
-
-  constructionOptions: {
-    tag: "04 / CONSTRUCTION OPTIONS",
-    title: "Tailored Plot & Building Formats",
-    subtitle:
-      "Every plot possesses unique topography and orientation. Explore our engineered construction options tailored to various land dimensions and spatial requirements.",
-    disclaimer:
-      "* All construction timelines and specifications are customized to individual site topography, municipal approvals, and architectural finishes.",
   },
 
   projects: {
@@ -236,7 +219,6 @@ export const siteContent = {
         links: [
           { label: "About", href: "/about" },
           { label: "Services", href: "/services" },
-          { label: "Construction options", href: "/construction-options" },
           { label: "Gallery", href: "/gallery" },
           { label: "Achievements", href: "/achievements" },
         ],

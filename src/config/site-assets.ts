@@ -48,16 +48,6 @@ export interface ServiceAsset {
   features: string[];
 }
 
-export interface ConstructionOptionAsset {
-  id: string;
-  type: string;
-  recommendedPlotSize: string;
-  idealFor: string;
-  description: string;
-  image: string;
-  features: string[];
-}
-
 export const siteAssets = {
   // Brand Logos
   brand: {
@@ -173,65 +163,6 @@ export const siteAssets = {
       ],
     },
   ] as ServiceAsset[],
-
-  // Section 4: Construction Options (5 Categories strictly following Phase 02 scope)
-  constructionOptions: [
-    {
-      id: "opt-houses",
-      type: "Houses",
-      recommendedPlotSize: "1,200 – 3,000 sq.ft",
-      idealFor: "Individual families seeking complete autonomy & privacy",
-      description:
-        "Ground or G+1 independent homes built with robust foundation engineering, private car porches, and custom rooftop terrace gardens.",
-      image:
-        "https://images.unsplash.com/photo-1580587771525-78b9dba3b914?auto=format&fit=crop&w=1000&q=80",
-      features: ["Custom floor configurations", "Private compound perimeter", "Solar-ready roof deck"],
-    },
-    {
-      id: "opt-duplexes",
-      type: "Duplexes",
-      recommendedPlotSize: "1,500 – 4,000 sq.ft",
-      idealFor: "Modern families desiring dramatic spatial volume and entertainment zones",
-      description:
-        "G+1 or G+2 interconnected levels with central light wells, floating staircases, and acoustic separation between active and rest zones.",
-      image:
-        "https://images.unsplash.com/photo-1600585154526-990dced4db0d?auto=format&fit=crop&w=1000&q=80",
-      features: ["Double-height ceilings", "Multi-car sheltered garage", "Private media/study rooms"],
-    },
-    {
-      id: "opt-villas",
-      type: "Villas",
-      recommendedPlotSize: "3,000 – 10,000+ sq.ft",
-      idealFor: "Exclusive estates, multi-generational luxury living, and bespoke leisure",
-      description:
-        "Grand bespoke estates featuring expansive courtyards, luxury master suites with walk-in dressing rooms, and outdoor infinity plunge pools.",
-      image:
-        "https://images.unsplash.com/photo-1600607687920-4e2a09cf159d?auto=format&fit=crop&w=1000&q=80",
-      features: ["Private swimming pool & cabana", "Landscaped manicured grounds", "Home automation suite"],
-    },
-    {
-      id: "opt-commercial",
-      type: "Commercial Buildings",
-      recommendedPlotSize: "4,000 – 25,000+ sq.ft",
-      idealFor: "Corporate offices, retail outlets, banks, and healthcare facilities",
-      description:
-        "Reinforced concrete frame structures engineered for heavy floor loads, wide unobstructed spans, and energy-efficient building envelopes.",
-      image:
-        "https://images.unsplash.com/photo-1577495508048-b635879837f1?auto=format&fit=crop&w=1000&q=80",
-      features: ["High-speed passenger lifts", "Underground parking capacity", "Modern glass facade treatment"],
-    },
-    {
-      id: "opt-custom",
-      type: "Custom Construction Requirements",
-      recommendedPlotSize: "Custom dimensions & irregular plots",
-      idealFor: "Unconventional plots, mixed-use buildings, and complex architectural briefs",
-      description:
-        "Collaborative turnkey architectural design and construction tailored strictly to your specific topographical constraints and spatial vision.",
-      image:
-        "https://images.unsplash.com/photo-1600566752355-35792bedcfea?auto=format&fit=crop&w=1000&q=80",
-      features: ["Turnkey design-and-build", "Engineered soil stabilization", "Specialized artisanal finishes"],
-    },
-  ] as ConstructionOptionAsset[],
 
   // Section 5: Projects (Showcase)
   // IMPORTANT: All items are strictly identified as "Sample Project" placeholders

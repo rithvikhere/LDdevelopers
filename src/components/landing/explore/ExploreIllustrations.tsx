@@ -333,9 +333,9 @@ export const PlotBlocks: React.FC<{ className?: string }> = ({ className }) => {
 
 const prints = [
   // dawn — left, behind
-  { sky: "linear-gradient(180deg,#F6DCB6 0%,#EDB487 100%)", rest: { rotate: -11, x: -56 }, hover: { rotate: -17, x: -74 }, zoom: 1.9, focus: "18% 72%", tint: "saturate(1.05)", delay: 0.06 },
+  { sky: "linear-gradient(180deg,#F6DCB6 0%,#EDB487 100%)", rest: { rotate: -11, x: -74 }, hover: { rotate: -17, x: -98 }, zoom: 1.9, focus: "18% 72%", tint: "saturate(1.05)", delay: 0.06 },
   // dusk — right, behind
-  { sky: "linear-gradient(180deg,#2E3A48 0%,#5B6C80 100%)", rest: { rotate: 10, x: 56 }, hover: { rotate: 16, x: 74 }, zoom: 1.75, focus: "86% 70%", tint: "brightness(0.8) saturate(0.85)", delay: 0.1 },
+  { sky: "linear-gradient(180deg,#2E3A48 0%,#5B6C80 100%)", rest: { rotate: 10, x: 74 }, hover: { rotate: 16, x: 98 }, zoom: 1.75, focus: "86% 70%", tint: "brightness(0.8) saturate(0.85)", delay: 0.1 },
   // daylight — centre, in front
   { sky: "linear-gradient(180deg,#E6F0DF 0%,#BDD7E3 100%)", rest: { rotate: -1.5, x: 0 }, hover: { rotate: 0, x: 0 }, zoom: 1.08, focus: "50% 100%", tint: "none", delay: 0 },
 ];
@@ -345,7 +345,7 @@ export const GalleryPrints: React.FC<{ className?: string }> = ({ className }) =
     {prints.map((p, i) => (
       <motion.div
         key={i}
-        className="absolute top-[4%] left-1/2 w-[min(46%,168px)] ml-[calc(min(46%,168px)*-0.5)]"
+        className="absolute top-[2%] left-1/2 w-[min(49%,214px)] ml-[calc(min(49%,214px)*-0.5)]"
         variants={{
           rest: { ...p.rest, y: 0, transition: { type: "spring", stiffness: 260, damping: 22 } },
           hover: {
@@ -355,13 +355,13 @@ export const GalleryPrints: React.FC<{ className?: string }> = ({ className }) =
           },
         }}
       >
-        <div className="rounded-[6px] bg-[#FBFBF8] p-2 pb-7 shadow-[0_22px_40px_-14px_rgba(0,0,0,0.65)]">
-          <div className="relative aspect-[4/5] overflow-hidden rounded-[3px]" style={{ background: p.sky }}>
+        <div className="rounded-[7px] bg-[#FBFBF8] p-2 pb-7 shadow-[0_24px_44px_-14px_rgba(0,0,0,0.55)]">
+          <div className="relative aspect-[4/5] overflow-hidden rounded-[4px]" style={{ background: p.sky }}>
             <Image
               src="/assets/images/hero-house.webp"
               alt=""
               fill
-              sizes="170px"
+              sizes="220px"
               className="object-contain object-bottom"
               style={{ transform: `scale(${p.zoom})`, transformOrigin: p.focus, filter: p.tint }}
             />
