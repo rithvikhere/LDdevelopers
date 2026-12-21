@@ -3,8 +3,10 @@ import { PageShell } from "@/components/pages/PageShell";
 import { ServicesSection } from "@/components/landing/ServicesSection";
 
 export const metadata: Metadata = {
-  title: "Services — Lakshmi Builders & Developers",
-  description: "Houses, duplexes, luxury villas, commercial buildings, land investing, and property advisory.",
+  title: "Construction Services in Hosur & Bengaluru",
+  description:
+    "Independent houses, duplexes, luxury villas, commercial buildings, land investing, and ready plots starting from 1,200 sq.ft across Hosur and Bengaluru.",
+  alternates: { canonical: "/services" },
 };
 
 /** Soft eucalyptus-sage gradient applied across the entire page so there is no seam below the header bar. */

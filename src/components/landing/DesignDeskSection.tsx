@@ -562,7 +562,7 @@ export const DesignDeskSection: React.FC = () => {
               className="max-w-md text-base leading-relaxed text-[#F6EEE6]/80 sm:text-lg"
             >
               Available for site visits, zoning assessments, and private client architectural briefings across
-              Telangana and Karnataka.
+              Hosur and Bengaluru.
             </motion.p>
             <FoldCard index={2} className="flex-1">
               <EnquiriesCard />

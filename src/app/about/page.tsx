@@ -3,9 +3,10 @@ import { PageShell } from "@/components/pages/PageShell";
 import { AboutPageContent } from "@/components/pages/about/AboutPageContent";
 
 export const metadata: Metadata = {
-  title: "About — Lakshmi Builders & Developers",
+  title: "About Us — Home Builders in Hosur & Bengaluru",
   description:
-    "Who we are and how we build: the founder's message, our story, our values, and our vision and mission.",
+    "Meet Lakshmi Builders & Developers: our founder's message, craftsmanship story, values, vision, and commitment to quality construction across Hosur and Bengaluru.",
+  alternates: { canonical: "/about" },
 };
 
 export default function AboutPage() {

@@ -1,5 +1,13 @@
 import type { Metadata, Viewport } from "next";
 import { Anton, Architects_Daughter, Cormorant_Garamond, DM_Sans } from "next/font/google";
+import {
+  BRAND_NAME,
+  DEFAULT_DESCRIPTION,
+  DEFAULT_KEYWORDS,
+  SHORT_NAME,
+  SITE_URL,
+  buildLocalBusinessJsonLd,
+} from "@/lib/seo";
 import "./globals.css";
 
 const cormorantGaramond = Cormorant_Garamond({
@@ -39,17 +47,39 @@ export const viewport: Viewport = {
 };
 
 export const metadata: Metadata = {
-  title: "[COMPANY NAME] — Architectural Excellence & Property Development",
-  description:
-    "Distinguished architectural design, construction, and property development. Crafting timeless spaces, luxury villas, duplexes, and commercial landmarks.",
-  keywords: [
-    "architecture",
-    "property development",
-    "bespoke villas",
-    "luxury duplex",
-    "commercial construction",
-    "land investment",
-  ],
+  metadataBase: new URL(SITE_URL),
+  title: {
+    default: `${BRAND_NAME} — House Construction in Hosur & Bengaluru`,
+    template: `%s | ${BRAND_NAME}`,
+  },
+  description: DEFAULT_DESCRIPTION,
+  keywords: DEFAULT_KEYWORDS,
+  alternates: {
+    canonical: "/",
+  },
+  openGraph: {
+    type: "website",
+    locale: "en_IN",
+    url: SITE_URL,
+    siteName: BRAND_NAME,
+    title: `${BRAND_NAME} — House Construction in Hosur & Bengaluru`,
+    description: DEFAULT_DESCRIPTION,
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: `${SHORT_NAME} — House Construction in Hosur & Bengaluru`,
+    description: DEFAULT_DESCRIPTION,
+  },
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: {
+      index: true,
+      follow: true,
+      "max-image-preview": "large",
+      "max-snippet": -1,
+    },
+  },
 };
 
 export default function RootLayout({
@@ -57,12 +87,18 @@ export default function RootLayout({
 }: {
   children: React.ReactNode;
 }) {
+  const jsonLd = buildLocalBusinessJsonLd();
+
   return (
     <html
-      lang="en"
+      lang="en-IN"
       className={`${cormorantGaramond.variable} ${dmSans.variable} ${anton.variable} ${architectsDaughter.variable} scroll-smooth`}
     >
       <body className="min-h-screen bg-[#CADCAE] text-[#212121] font-sans antialiased selection:bg-[#E67514] selection:text-[#212121]">
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        />
         {children}
       </body>
     </html>

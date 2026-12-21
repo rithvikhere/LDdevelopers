@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useRef, useSyncExternalStore } from "react";
+import React, { useEffect, useSyncExternalStore } from "react";
 import {
   motion,
   useMotionValue,
@@ -105,7 +105,6 @@ export const HeroSection: React.FC = () => {
   const textY = useTransform([drift, viewport], ([p, h]: number[]) => -p * h * 0.18);
   const textOpacity = useTransform(drift, [0, 0.75], [1, 0]);
   const houseY = useTransform([drift, viewport], ([p, h]: number[]) => -p * h * 0.07);
-  const gridY = useTransform([drift, viewport], ([p, h]: number[]) => -p * h * 0.03);
 
   // Smoothly scrolls to a homepage section (no navbar offset — the global navbar was removed).
   const scrollToSection = (e: React.MouseEvent<HTMLAnchorElement>, id: string) => {
@@ -122,35 +121,26 @@ export const HeroSection: React.FC = () => {
   // the final state; otherwise "show" plays the entrance once the intro reveals the site.
   const target = shouldReduceMotion ? "still" : show ? "show" : "hidden";
 
-  // The contour background listens to the whole hero (its content sits above the canvas)
-  const sectionRef = useRef<HTMLElement>(null);
-
   return (
     <section
-      ref={sectionRef}
       id="home"
       className="relative lg:sticky lg:top-0 z-0 min-h-[100svh] text-[#212121]"
     >
       <div className="relative min-h-[100svh] overflow-hidden bg-[#CADCAE]">
-        {/* Slowly breathing topographic contours (slowest parallax layer): softly blurred, faded at the edges,
-            and only gently raised under the cursor — calmer than the component's defaults */}
-        <motion.div
+        {/* Static topographic contour backdrop — rendered as a still frame with no motion or pointer interaction */}
+        <div
           className="absolute inset-0 pointer-events-none"
           aria-hidden="true"
-          style={driftOn ? { y: gridY } : undefined}
         >
           <TopographicLines
-            trackRef={sectionRef}
+            paused
+            interactive={false}
             lineColor="rgba(36, 44, 30, 0.55)"
             levels={7}
             scale={220}
-            speed={0.7}
-            pointerStrength={0.04}
-            smoothing={0.02}
-            rippleStrength={0.02}
             className="absolute inset-0 [mask-image:radial-gradient(ellipse_92%_85%_at_50%_45%,#000_55%,transparent_100%)] [-webkit-mask-image:radial-gradient(ellipse_92%_85%_at_50%_45%,#000_55%,transparent_100%)]"
           />
-        </motion.div>
+        </div>
 
         {/* Brand + text — fastest parallax layer, fading as the Explore panel arrives */}
         <motion.div className="relative z-20" style={driftOn ? { y: textY, opacity: textOpacity } : undefined}>

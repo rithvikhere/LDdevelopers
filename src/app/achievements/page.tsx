@@ -3,8 +3,10 @@ import { PageShell } from "@/components/pages/PageShell";
 import { AchievementsSection } from "@/components/landing/AchievementsSection";
 
 export const metadata: Metadata = {
-  title: "Achievements — Lakshmi Builders & Developers",
-  description: "Completed projects, experience, homeowners served, and total built-up area.",
+  title: "Achievements & Milestones",
+  description:
+    "Completed projects, experience, homeowners served, and total built-up area by Lakshmi Builders & Developers in Hosur and Bengaluru.",
+  alternates: { canonical: "/achievements" },
 };
 
 /** Warm ivory → sand → soft yellow gradient applied to the whole page so there is no seam below the header bar. */

@@ -770,3 +770,116 @@ export async function updateEnquiryNotesAction(
   revalidatePath("/admin/dashboard");
   return { success: true, updatedAt };
 }
+
+export interface UpdateEnquiryDetailsInput {
+  fullName: string;
+  email?: string;
+  phone: string;
+  alternatePhone?: string;
+  ownsLand: boolean;
+  landSize?: number | null;
+  landUnit?: string;
+  siteLocation?: string;
+  city?: string;
+  buildingType: string;
+  numberOfFloors?: number | null;
+  builtUpArea?: number | null;
+  bedrooms?: number | null;
+  bathrooms?: number | null;
+  parkingRequirements?: string;
+  constructionStyle?: string;
+  specialRequirements?: string;
+  estimatedBudget?: string;
+  expectedStartDate?: string;
+  expectedCompletion?: string;
+  preferredContactMethod?: string;
+  preferredContactTime?: string;
+}
+
+const toPositiveOrNull = (val?: number | null): number | null => {
+  if (val === undefined || val === null || !Number.isFinite(val) || val <= 0) return null;
+  return val;
+};
+
+/**
+ * Admin-only Server Action to edit all project/enquiry attributes from the dashboard.
+ */
+export async function updateEnquiryDetailsAction(
+  enquiryId: string,
+  input: UpdateEnquiryDetailsInput
+): Promise<{ success: boolean; enquiry?: Enquiry; error?: string }> {
+  const session = await getSession();
+  if (!session?.user || session.user.role !== "admin") {
+    return {
+      success: false,
+      error: "Unauthorized. Administrator rights required.",
+    };
+  }
+
+  if (!input.fullName?.trim() || input.fullName.trim().length < 2) {
+    return { success: false, error: "Client name must be at least 2 characters." };
+  }
+
+  const cleanedPhone = (input.phone || "").replace(/[\s\-\(\)\+]/g, "");
+  if (cleanedPhone.length < 7) {
+    return { success: false, error: "Please enter a valid phone number." };
+  }
+
+  const updatedAt = new Date().toISOString();
+  const patch = {
+    full_name: input.fullName.trim(),
+    email: input.email?.trim() || "",
+    phone: input.phone.trim(),
+    alternate_phone: input.alternatePhone?.trim() || null,
+    owns_land: Boolean(input.ownsLand),
+    land_size: toPositiveOrNull(input.landSize),
+    land_unit: input.landUnit?.trim() || "sq.ft",
+    site_location: input.siteLocation?.trim() || null,
+    city: input.city?.trim() || null,
+    building_type: input.buildingType?.trim() || "Independent Residence",
+    number_of_floors: toPositiveOrNull(input.numberOfFloors),
+    built_up_area: toPositiveOrNull(input.builtUpArea),
+    bedrooms: toPositiveOrNull(input.bedrooms),
+    bathrooms: toPositiveOrNull(input.bathrooms),
+    parking_requirements: input.parkingRequirements?.trim() || null,
+    construction_style: input.constructionStyle?.trim() || null,
+    special_requirements: input.specialRequirements?.trim() || null,
+    estimated_budget: input.estimatedBudget?.trim() || null,
+    expected_start_date: input.expectedStartDate?.trim() || null,
+    expected_completion: input.expectedCompletion?.trim() || null,
+    preferred_contact_method: input.preferredContactMethod?.trim() || "phone",
+    preferred_contact_time: input.preferredContactTime?.trim() || null,
+    updated_at: updatedAt,
+  };
+
+  if (isSupabaseConfigured()) {
+    try {
+      const supabase = await createClient();
+      const { data, error } = await supabase
+        .from("enquiries")
+        .update(patch)
+        .eq("id", enquiryId)
+        .select("*")
+        .single();
+
+      if (error) throw error;
+
+      revalidatePath("/admin/dashboard");
+      return { success: true, enquiry: data as Enquiry };
+    } catch (err) {
+      console.error("Supabase details update failed:", err);
+      return { success: false, error: "Failed to save project details to database." };
+    }
+  }
+
+  const store = getGlobalEnquiries();
+  const idx = store.findIndex((e) => e.id === enquiryId);
+  if (idx === -1) {
+    return { success: false, error: "Project not found." };
+  }
+  const updated: Enquiry = { ...store[idx], ...patch };
+  store[idx] = updated;
+
+  revalidatePath("/admin/dashboard");
+  return { success: true, enquiry: updated };
+}

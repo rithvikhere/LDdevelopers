@@ -9,8 +9,8 @@ import {
   updateEnquiryNotesAction,
   getLatestEnquiriesAction,
 } from "@/app/actions/enquiries";
-import { logoutAction } from "@/app/actions/auth";
 import { AddProjectModal } from "@/components/dashboard/AddProjectModal";
+import { ProjectDetailsEditor } from "@/components/dashboard/ProjectDetailsEditor";
 import {
   HorizontalBarChart,
   InteractiveDonutChart,
@@ -33,7 +33,6 @@ import {
   ChevronUp,
   Download,
   FolderKanban,
-  LogOut,
   Mail,
   MessageCircle,
   Pencil,
@@ -149,7 +148,6 @@ const panelCls = "rounded-lg border border-white/[0.08] bg-[#171B18]";
 
 export const AdminDashboardClient: React.FC<AdminDashboardClientProps> = ({
   initialEnquiries,
-  adminName,
 }) => {
   const [enquiries, setEnquiries] = useState<Enquiry[]>(initialEnquiries);
   const [activeTab, setActiveTab] = useState<SectionTab>("projects");
@@ -162,6 +160,9 @@ export const AdminDashboardClient: React.FC<AdminDashboardClientProps> = ({
   // Inline budget edit state
   const [editingBudgetId, setEditingBudgetId] = useState<string | null>(null);
   const [draftBudget, setDraftBudget] = useState("");
+
+  // Expanded project full-attribute editor state
+  const [editingDetailsId, setEditingDetailsId] = useState<string | null>(null);
 
   // Per-project admin note drafts
   const [noteDrafts, setNoteDrafts] = useState<Record<string, string>>({});
@@ -202,11 +203,11 @@ export const AdminDashboardClient: React.FC<AdminDashboardClientProps> = ({
     }
   }, [showToast]);
 
-  // Background poll pauses when editing budget or typing a note so drafts never clash
+  // Background poll pauses when editing budget, project details, or typing a note so drafts never clash
   useEffect(() => {
     let active = true;
     const interval = setInterval(async () => {
-      if (editingBudgetId || savingNoteId) return;
+      if (editingBudgetId || editingDetailsId || savingNoteId) return;
       try {
         const latest = await getLatestEnquiriesAction();
         if (active && latest && Array.isArray(latest)) {
@@ -220,7 +221,7 @@ export const AdminDashboardClient: React.FC<AdminDashboardClientProps> = ({
       active = false;
       clearInterval(interval);
     };
-  }, [editingBudgetId, savingNoteId]);
+  }, [editingBudgetId, editingDetailsId, savingNoteId]);
 
   const counts = useMemo(() => {
     const c = emptyStatusCounts();
@@ -429,12 +430,20 @@ export const AdminDashboardClient: React.FC<AdminDashboardClientProps> = ({
   const toggleExpand = (enq: Enquiry) => {
     if (expandedId === enq.id) {
       setExpandedId(null);
+      if (editingDetailsId === enq.id) setEditingDetailsId(null);
       return;
     }
     setExpandedId(enq.id);
+    if (editingDetailsId && editingDetailsId !== enq.id) setEditingDetailsId(null);
     if (noteDrafts[enq.id] === undefined) {
       setNoteDrafts((prev) => ({ ...prev, [enq.id]: enq.additional_notes || "" }));
     }
+  };
+
+  const handleDetailsSaved = (updated: Enquiry) => {
+    setEnquiries((prev) => prev.map((item) => (item.id === updated.id ? updated : item)));
+    setEditingDetailsId(null);
+    showToast("Project details updated");
   };
 
   const saveNote = async (enq: Enquiry) => {
@@ -618,17 +627,6 @@ export const AdminDashboardClient: React.FC<AdminDashboardClientProps> = ({
               <ArrowLeft className="w-4 h-4" />
               <span>Site</span>
             </Link>
-
-            <form action={logoutAction} className="hidden sm:block">
-              <button
-                type="submit"
-                title={`Sign out (${adminName})`}
-                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md text-[13px] text-[#A4ACA6] hover:text-[#FCA5A5] hover:bg-[#EF4444]/10 transition-colors cursor-pointer"
-              >
-                <LogOut className="w-4 h-4" />
-                <span>Exit</span>
-              </button>
-            </form>
           </div>
         </div>
       </header>
@@ -1008,84 +1006,14 @@ export const AdminDashboardClient: React.FC<AdminDashboardClientProps> = ({
                               <tr className="bg-[#111412]">
                                 <td colSpan={6} className="p-5">
                                   <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-                                    {/* Full details */}
-                                    <div className="lg:col-span-7 space-y-4">
-                                      <div className="grid grid-cols-2 sm:grid-cols-3 gap-x-6 gap-y-4 pb-4 border-b border-white/[0.07]">
-                                        <div>
-                                          <span className="block text-xs text-[#7D857F] mb-0.5">
-                                            Reference ID
-                                          </span>
-                                          <span className="text-[13.5px] font-mono font-medium text-[#EFECE5]">
-                                            {enq.enquiry_number}
-                                          </span>
-                                        </div>
-                                        <div>
-                                          <span className="block text-xs text-[#7D857F] mb-0.5">
-                                            Phone
-                                          </span>
-                                          <a
-                                            href={`tel:${enq.phone}`}
-                                            className="text-[13.5px] font-mono text-[#93C5FD] hover:underline"
-                                          >
-                                            {enq.phone}
-                                          </a>
-                                        </div>
-                                        <div>
-                                          <span className="block text-xs text-[#7D857F] mb-0.5">
-                                            Email
-                                          </span>
-                                          <a
-                                            href={`mailto:${enq.email}`}
-                                            className="text-[13.5px] text-[#E0DDD5] hover:text-[#EFECE5] hover:underline break-all"
-                                          >
-                                            {enq.email}
-                                          </a>
-                                        </div>
-                                        <div className="col-span-2">
-                                          <span className="block text-xs text-[#7D857F] mb-0.5">
-                                            Site Address / Area
-                                          </span>
-                                          <span className="text-[13.5px] font-medium text-[#EFECE5]">
-                                            {[enq.site_location, enq.city].filter(Boolean).join(", ") || "Pending"}
-                                          </span>
-                                        </div>
-                                        <div>
-                                          <span className="block text-xs text-[#7D857F] mb-0.5">
-                                            Style
-                                          </span>
-                                          <span className="text-[13.5px] text-[#EFECE5]">
-                                            {enq.construction_style || "—"}
-                                          </span>
-                                        </div>
-                                        {[
-                                          ["Built-up", enq.built_up_area ? `${enq.built_up_area.toLocaleString("en-IN")} sq.ft` : "—"],
-                                          ["Floors", enq.number_of_floors ?? "—"],
-                                          ["Beds / Baths", `${enq.bedrooms ?? "—"} / ${enq.bathrooms ?? "—"}`],
-                                          ["Parking", enq.parking_requirements || "—"],
-                                          ["Preferred", enq.preferred_contact_method || "phone"],
-                                          ["Best time", enq.preferred_contact_time || "—"],
-                                        ].map(([lbl, val]) => (
-                                          <div key={String(lbl)}>
-                                            <span className="block text-xs text-[#7D857F] mb-0.5">
-                                              {lbl}
-                                            </span>
-                                            <span className="text-[13.5px] font-medium text-[#EFECE5] capitalize">
-                                              {val}
-                                            </span>
-                                          </div>
-                                        ))}
-                                      </div>
-
-                                      <div>
-                                        <span className="block text-xs font-medium text-[#8E9690] mb-1">
-                                          Client requirements
-                                        </span>
-                                        <p className="text-[13.5px] text-[#E0DDD5] leading-relaxed">
-                                          {enq.special_requirements || "None specified."}
-                                          {enq.alternate_phone ? ` · Alt: ${enq.alternate_phone}` : ""}
-                                        </p>
-                                      </div>
-                                    </div>
+                                    {/* Editable project details */}
+                                    <ProjectDetailsEditor
+                                      enquiry={enq}
+                                      editing={editingDetailsId === enq.id}
+                                      onStartEdit={() => setEditingDetailsId(enq.id)}
+                                      onCancelEdit={() => setEditingDetailsId(null)}
+                                      onSaved={handleDetailsSaved}
+                                    />
 
                                     {/* Editable Admin Notes & Reminders */}
                                     <div className="lg:col-span-5 rounded-lg border border-white/[0.08] bg-[#171B18] p-4 flex flex-col gap-3">

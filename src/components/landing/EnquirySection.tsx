@@ -51,33 +51,6 @@ const drawVariants: Variants = {
   still: { pathLength: 1, opacity: 1, transition: still },
 };
 
-// The form card is dropped onto the desk: it falls in tilted, settles flat with a small bounce, and its
-// shadow tightens as it lands. A blueprint scan line then "prints" the contents from top to bottom.
-const cardVariants: Variants = {
-  hidden: { opacity: 0, y: -120, rotateX: 40, rotateZ: -7, scale: 1.05 },
-  shown: {
-    opacity: 1,
-    y: 0,
-    rotateX: 0,
-    rotateZ: 0,
-    scale: 1,
-    transition: { type: "spring", stiffness: 90, damping: 12.5, mass: 0.9, opacity: { duration: 0.3 } },
-  },
-  still: { opacity: 1, y: 0, rotateX: 0, rotateZ: 0, scale: 1, transition: still },
-};
-
-const shadowVariants: Variants = {
-  hidden: { opacity: 0, scaleX: 0.45, scaleY: 0.5 },
-  shown: { opacity: 1, scaleX: 1, scaleY: 1, transition: { duration: 0.95, delay: 0.1, ease: [0.2, 0.8, 0.2, 1] } },
-  still: { opacity: 1, scaleX: 1, scaleY: 1, transition: still },
-};
-
-const cornerVariants: Variants = {
-  hidden: { opacity: 0, scale: 0.4 },
-  shown: (i: number) => ({ opacity: 1, scale: 1, transition: { duration: 0.5, delay: 0.55 + i * 0.06, ease } }),
-  still: { opacity: 1, scale: 1, transition: still },
-};
-
 /* -------------------------------------------------------------------------------------------------
  * Pieces
  * ---------------------------------------------------------------------------------------------- */
@@ -168,13 +141,10 @@ const CornerMarks: React.FC = () => (
       "right-3 top-3 border-r border-t",
       "left-3 bottom-3 border-l border-b",
       "right-3 bottom-3 border-r border-b",
-    ].map((pos, i) => (
-      <motion.span
+    ].map((pos) => (
+      <span
         key={pos}
         aria-hidden="true"
-        data-reveal
-        custom={i}
-        variants={cornerVariants}
         className={`pointer-events-none absolute h-4 w-4 border-blueprint-200/45 ${pos}`}
       />
     ))}
@@ -495,8 +465,7 @@ const EnquiryForm: React.FC = () => {
  * - Coming from the dark Explore panel, the blueprint board sits statically in place (no section-level
  *   entrance animation), over a living, ambient blueprint backdrop.
  * - Big poster headline; "idea" and "free" are written in an architect's hand with drawn annotations.
- * - The enquiry form sits on a dark translucent card that is dropped onto the desk and then printed in by a
- *   blueprint scan line.
+ * - The enquiry form sits statically on a dark translucent card (no entrance animation).
  * Reduced motion: everything is shown in its final place, with a still backdrop.
  */
 export const EnquirySection: React.FC = () => {
@@ -582,18 +551,13 @@ export const EnquirySection: React.FC = () => {
             </motion.a>
           </motion.div>
 
-          {/* Form card, dropped onto the desk */}
-          <motion.div {...play(0.3)} className="relative w-full lg:col-span-6 lg:max-w-[660px] lg:justify-self-end [perspective:1400px]">
-            <motion.div
+          {/* Form card (static, no entrance animation) */}
+          <div className="relative w-full lg:col-span-6 lg:max-w-[660px] lg:justify-self-end">
+            <div
               aria-hidden="true"
-              data-reveal
-              variants={shadowVariants}
               className="pointer-events-none absolute inset-x-8 -bottom-8 h-16 rounded-[50%] bg-black/55 blur-2xl"
             />
-            <motion.div
-              data-reveal
-              variants={cardVariants}
-              style={{ transformOrigin: "50% 100%" }}
+            <div
               className="relative overflow-hidden rounded-[28px] border border-white/15 bg-glass shadow-[0_40px_80px_-30px_rgba(0,0,0,0.75),inset_0_1px_0_rgba(255,255,255,0.08)] backdrop-blur-xl"
             >
               <CornerMarks />
@@ -609,8 +573,8 @@ export const EnquirySection: React.FC = () => {
                 </div>
                 <EnquiryForm />
               </div>
-            </motion.div>
-          </motion.div>
+            </div>
+          </div>
         </div>
       </div>
     </section>
