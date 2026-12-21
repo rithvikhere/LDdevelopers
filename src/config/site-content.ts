@@ -249,13 +249,6 @@ export const siteContent = {
           { label: "Visit the studio", href: "/#design-desk" },
         ],
       },
-      {
-        title: "Portal",
-        links: [
-          { label: "Customer portal", soon: true },
-          { label: "Studio login", href: "/login" },
-        ],
-      },
     ] as FooterColumn[],
     legal: [
       { label: "Privacy policy", soon: true },

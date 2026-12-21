@@ -13,7 +13,7 @@ const WORDMARK = { src: "/assets/brand/ld-wordmark.webp", width: 673, height: 23
 /**
  * Footer — the final section on the homepage and the six content pages. Deliberately static (no animation).
  * A light "drawing sheet" card held to the dark #212121 board by two strips of masking tape: the logo and a
- * one-line description, then three short link columns. Below the card: copyright, legal links and contact icons.
+ * one-line description, then two short link columns. Below the card: copyright, legal links and contact icons.
  * The board colour continues the Design Desk's fade, so the homepage ends without a seam.
  */
 export const Footer: React.FC = () => {
@@ -53,9 +53,9 @@ export const Footer: React.FC = () => {
             </div>
 
             {/* Link columns */}
-            <nav aria-label="Footer" className="grid grid-cols-1 gap-x-5 gap-y-10 min-[375px]:grid-cols-[1.2fr_1fr] sm:gap-x-6 md:grid-cols-3 xl:col-span-7 xl:pl-6">
+            <nav aria-label="Footer" className="grid grid-cols-1 gap-x-5 gap-y-10 min-[375px]:grid-cols-2 sm:gap-x-6 xl:col-span-7 xl:pl-6">
               {footer.columns.map((column) => (
-                <div key={column.title} className="min-[375px]:last:col-span-2 md:last:col-span-1">
+                <div key={column.title}>
                   <h2 className="text-[15px] font-medium uppercase tracking-[0.02em] text-[#5E645B]">{column.title}</h2>
                   <ul className="mt-5 space-y-2">
                     {column.links.map((link) => (

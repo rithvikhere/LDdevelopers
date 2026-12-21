@@ -1,6 +1,7 @@
+import type { Metadata } from "next";
 import React from "react";
 import Link from "next/link";
-import { redirect } from "next/navigation";
+import { notFound } from "next/navigation";
 import { getSession } from "@/lib/auth-helpers";
 import { getEnquiriesAction } from "@/app/actions/enquiries";
 import { logoutAction } from "@/app/actions/auth";
@@ -8,11 +9,19 @@ import { CompanyLogo } from "@/components/brand/CompanyLogo";
 import { AdminDashboardClient } from "@/components/dashboard/AdminDashboardClient";
 import { ArrowLeft, LogOut, Shield } from "lucide-react";
 
+export const metadata: Metadata = {
+  title: "Admin Console",
+  robots: {
+    index: false,
+    follow: false,
+  },
+};
+
 export default async function AdminDashboardPage() {
   const session = await getSession();
 
   if (!session?.user || session.user.role !== "admin") {
-    redirect("/login");
+    notFound();
   }
 
   const enquiries = await getEnquiriesAction();

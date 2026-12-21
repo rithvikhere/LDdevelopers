@@ -7,7 +7,7 @@ import { CompanyLogo } from "@/components/brand/CompanyLogo";
 import { loginAction } from "@/app/actions/auth";
 import { ArrowLeft, Lock, Mail, Shield, ArrowRight, CheckCircle2 } from "lucide-react";
 
-export default function LoginPage() {
+export const AdminLoginForm: React.FC = () => {
   const router = useRouter();
   const [email, setEmail] = useState("admin@lddevelopers.com");
   const [password, setPassword] = useState("DemoSecure@2026");
@@ -163,4 +163,4 @@ export default function LoginPage() {
       </footer>
     </div>
   );
-}
+};
