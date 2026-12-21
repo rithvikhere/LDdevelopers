@@ -59,8 +59,9 @@ export const AboutPageContent: React.FC = () => (
           </Link>
         </div>
 
-        {/* The house stands on the line where the sage meets the paper body: the image's transparent strip
-            below the slab (≈14% of its height ≈ 9.3% of its width) hangs over the next section. */}
+        {/* The house bridges the line where the sage meets the paper body: the bottom ≈20% of the visible
+            house (≈9.6% of its width, plus the ≈7.8% transparent strip below the slab = 17.4%) sits over
+            the white section while the rest stays on the sage background. */}
         <div className="relative lg:col-span-6 xl:col-span-7">
           <Image
             src={images.house.src}
@@ -70,7 +71,7 @@ export const AboutPageContent: React.FC = () => (
             priority
             quality={92}
             sizes="(min-width: 1440px) 820px, (min-width: 1280px) 57vw, (min-width: 1024px) 50vw, 100vw"
-            className="relative -mb-[9.3%] h-auto w-full"
+            className="relative -mb-[17.4%] h-auto w-full"
           />
         </div>
       </div>
@@ -78,7 +79,7 @@ export const AboutPageContent: React.FC = () => (
 
     <div className="bg-[#F5F7F0]">
       {/* 2 · Founder's message */}
-      <section aria-labelledby="founder-title" className="mx-auto max-w-[1440px] px-4 pt-20 sm:px-6 lg:px-12 lg:pt-28">
+      <section aria-labelledby="founder-title" className="mx-auto max-w-[1440px] px-4 pt-28 sm:px-6 sm:pt-32 lg:px-12 lg:pt-40">
         <div className="grid grid-cols-1 items-center gap-10 md:grid-cols-12 lg:gap-8">
           <FounderPhoto className="md:col-span-5 xl:col-span-4" />
 

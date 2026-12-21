@@ -23,7 +23,7 @@ export const PageShell: React.FC<{ children: React.ReactNode; background?: strin
   const shouldReduceMotion = useHydratedReducedMotion();
 
   return (
-    <div className="min-h-screen flex flex-col text-[#212121] relative" style={{ backgroundColor: background }}>
+    <div className="min-h-screen flex flex-col text-[#212121] relative" style={{ background }}>
       <SiteNav />
       <div className="relative z-10 w-full max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-12 pt-6 sm:pt-8">
         <BackToExplore />

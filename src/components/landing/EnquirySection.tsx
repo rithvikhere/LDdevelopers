@@ -1,7 +1,7 @@
 "use client";
 
-import React, { useId, useRef, useState } from "react";
-import { motion, useScroll, useSpring, useTransform, type Variants } from "framer-motion";
+import React, { useId, useState } from "react";
+import { motion, type Variants } from "framer-motion";
 import { ArrowUpRight, CheckCircle2, MessageCircle, RotateCcw } from "lucide-react";
 import { submitPublicEnquiryAction } from "@/app/actions/enquiries";
 import { contactWhatsappUrl } from "@/lib/contact-links";
@@ -518,8 +518,8 @@ const EnquiryForm: React.FC = () => {
 /**
  * EnquirySection — homepage section 03: "Have a project? Let's talk."
  *
- * - Coming from the dark Explore panel, the blueprint board slides in from the left as the section enters
- *   (scroll-linked horizontal glide and fade), over a living, ambient blueprint backdrop.
+ * - Coming from the dark Explore panel, the blueprint board sits statically in place (no section-level
+ *   entrance animation), over a living, ambient blueprint backdrop.
  * - Big poster headline; "idea" and "free" are written in an architect's hand with drawn annotations.
  * - The enquiry form sits on a dark translucent card that is dropped onto the desk and then printed in by a
  *   blueprint scan line.
@@ -527,13 +527,6 @@ const EnquiryForm: React.FC = () => {
  */
 export const EnquirySection: React.FC = () => {
   const reduce = useHydratedReducedMotion();
-  const sectionRef = useRef<HTMLElement>(null);
-
-  // Slide-in entrance: the blueprint board glides in from the left as the section enters view
-  const { scrollYProgress } = useScroll({ target: sectionRef, offset: ["start end", "start 0.3"] });
-  const slide = useSpring(scrollYProgress, { stiffness: 140, damping: 30, mass: 0.35 });
-  const slideX = useTransform(slide, [0, 1], ["-100%", "0%"]);
-  const slideOpacity = useTransform(slide, [0, 0.25], [0.2, 1]);
 
   // Variant driving for each animated group
   const play = (amount: number) =>
@@ -543,16 +536,11 @@ export const EnquirySection: React.FC = () => {
 
   return (
     <section
-      ref={sectionRef}
       id="enquiry"
       aria-labelledby="enquiry-heading"
-      className="relative overflow-x-clip bg-ink pt-4 sm:pt-8"
+      className="relative bg-ink pt-4 sm:pt-8"
     >
-      <motion.div
-        data-reveal
-        style={reduce ? undefined : { x: slideX, opacity: slideOpacity }}
-        className="relative overflow-hidden rounded-t-[32px] bg-blueprint-900 text-cream will-change-transform sm:rounded-t-[44px]"
-      >
+      <div className="relative overflow-hidden rounded-t-[32px] bg-blueprint-900 text-cream sm:rounded-t-[44px]">
         <EnquiryBackdrop className="absolute inset-0" />
         <div className="bg-blueprint-grid pointer-events-none absolute inset-0" aria-hidden="true" />
 
@@ -655,7 +643,7 @@ export const EnquirySection: React.FC = () => {
             </motion.div>
           </motion.div>
         </div>
-      </motion.div>
+      </div>
     </section>
   );
 };

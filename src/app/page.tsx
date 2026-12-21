@@ -34,7 +34,7 @@ export default function HomePage() {
           <ExploreHubSection />
         </div>
 
-        {/* Section 03: Enquiry — slides in from the left */}
+        {/* Section 03: Enquiry — blueprint board with enquiry form */}
         <EnquirySection />
 
         {/* Section 04: Design Desk & Consultation */}

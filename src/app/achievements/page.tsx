@@ -1,23 +1,20 @@
 import type { Metadata } from "next";
 import { PageShell } from "@/components/pages/PageShell";
 import { AchievementsSection } from "@/components/landing/AchievementsSection";
-import { EnquiryCta } from "@/components/pages/EnquiryCta";
 
 export const metadata: Metadata = {
-  title: "Achievements — [COMPANY NAME]",
-  description: "Completed projects, company experience, and verified milestones.",
+  title: "Achievements — Lakshmi Builders & Developers",
+  description: "Completed projects, experience, homeowners served, and total built-up area.",
 };
+
+/** Warm ivory → sand → soft yellow gradient applied to the whole page so there is no seam below the header bar. */
+const ACHIEVEMENTS_BG =
+  "radial-gradient(ellipse 75% 55% at 15% 8%, #FFFBE3 0%, transparent 68%), radial-gradient(ellipse 68% 62% at 88% 85%, rgba(232, 194, 88, 0.6) 0%, transparent 72%), linear-gradient(160deg, #FBF2CC 0%, #F2DF9B 50%, #E5C86C 100%)";
 
 export default function AchievementsPage() {
   return (
-    <PageShell>
+    <PageShell background={ACHIEVEMENTS_BG}>
       <AchievementsSection compact />
-      <EnquiryCta
-        eyebrow="Start your project"
-        title="Ready to discuss your plot?"
-        description="Tell us about your site and the kind of building you have in mind through the enquiry form."
-        label="Start an Enquiry"
-      />
     </PageShell>
   );
 }
