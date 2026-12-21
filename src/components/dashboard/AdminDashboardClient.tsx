@@ -1,92 +1,190 @@
 "use client";
 
-import React, { useState, useEffect, useCallback, useTransition } from "react";
-import { Enquiry, EnquiryStatus } from "@/lib/types/database";
-import { updateEnquiryStatusAction, getLatestEnquiriesAction } from "@/app/actions/enquiries";
+import React, { useState, useEffect, useCallback, useMemo, useRef, useTransition } from "react";
+import Link from "next/link";
+import type { Enquiry, EnquiryStatus } from "@/lib/types/database";
 import {
-  MessageCircle,
-  Phone,
-  Search,
+  updateEnquiryStatusAction,
+  updateEnquiryBudgetAction,
+  updateEnquiryNotesAction,
+  getLatestEnquiriesAction,
+} from "@/app/actions/enquiries";
+import { logoutAction } from "@/app/actions/auth";
+import { AddProjectModal } from "@/components/dashboard/AddProjectModal";
+import {
+  HorizontalBarChart,
+  InteractiveDonutChart,
+  TimelineStackedBarChart,
+  type TimelineBucket,
+} from "@/components/dashboard/AdminCharts";
+import {
+  STATUS_CONFIG,
+  STATUS_ORDER,
+  formatCr,
+  normalizeTypology,
+  parseBudgetToCr,
+} from "@/lib/admin/status-config";
+import {
+  ArrowLeft,
+  BarChart3,
+  Calendar,
+  Check,
   ChevronDown,
   ChevronUp,
+  Download,
+  FolderKanban,
+  LogOut,
+  Mail,
+  MessageCircle,
+  Pencil,
+  Phone,
+  Plus,
   RefreshCw,
-  AlertCircle,
+  Search,
+  StickyNote,
 } from "lucide-react";
+
+type SectionTab = "projects" | "analytics";
+type DateRangePreset = "7d" | "30d" | "90d" | "all" | "custom";
 
 interface AdminDashboardClientProps {
   initialEnquiries: Enquiry[];
+  adminName: string;
+  adminEmail: string;
 }
 
-// Strict semantic status colour configuration (Section 2)
-const STATUS_CONFIG: Record<
-  EnquiryStatus,
-  {
-    label: string;
-    bg: string;
-    text: string;
-    border: string;
-    indicator: string;
-    activeFilter: string;
-    inactiveFilterText: string;
-  }
-> = {
-  new: {
-    label: "NEW / UNCONTACTED",
-    bg: "bg-[#FCE8E6]",
-    text: "text-[#B3261E]",
-    border: "border-[#F5C2BE]",
-    indicator: "bg-[#B3261E]",
-    activeFilter: "bg-[#B3261E] text-white border-[#B3261E]",
-    inactiveFilterText: "text-[#B3261E]",
-  },
-  contacted: {
-    label: "CONTACTED",
-    bg: "bg-[#FFF2D6]",
-    text: "text-[#926000]",
-    border: "border-[#EAD5AB]",
-    indicator: "bg-[#C58A22]",
-    activeFilter: "bg-[#926000] text-white border-[#926000]",
-    inactiveFilterText: "text-[#926000]",
-  },
-  in_progress: {
-    label: "IN PROGRESS",
-    bg: "bg-[#E7F0FA]",
-    text: "text-[#245A86]",
-    border: "border-[#C2D9EE]",
-    indicator: "bg-[#3779AC]",
-    activeFilter: "bg-[#245A86] text-white border-[#245A86]",
-    inactiveFilterText: "text-[#245A86]",
-  },
-  completed: {
-    label: "COMPLETED",
-    bg: "bg-[#E5F3E9]",
-    text: "text-[#27663E]",
-    border: "border-[#BFDFCB]",
-    indicator: "bg-[#2E8540]",
-    activeFilter: "bg-[#27663E] text-white border-[#27663E]",
-    inactiveFilterText: "text-[#27663E]",
-  },
-  closed: {
-    label: "CLOSED",
-    bg: "bg-[#ECEDEA]",
-    text: "text-[#58615B]",
-    border: "border-[#D1D4CF]",
-    indicator: "bg-[#737B75]",
-    activeFilter: "bg-[#58615B] text-white border-[#58615B]",
-    inactiveFilterText: "text-[#58615B]",
-  },
+const CHANNEL_COLORS: Record<string, string> = {
+  whatsapp: "#22C55E",
+  phone: "#3B82F6",
+  email: "#C8AE76",
+  in_person: "#9BA39D",
 };
+
+const CHANNEL_LABELS: Record<string, string> = {
+  whatsapp: "WhatsApp",
+  phone: "Phone Call",
+  email: "Email",
+  in_person: "In-Person",
+};
+
+const emptyStatusCounts = (): Record<EnquiryStatus, number> => ({
+  new: 0,
+  contacted: 0,
+  in_progress: 0,
+  completed: 0,
+  closed: 0,
+});
+
+function buildTimelineBuckets(
+  records: Enquiry[],
+  preset: DateRangePreset,
+  fromStr: string,
+  toStr: string
+): TimelineBucket[] {
+  const now = new Date();
+  now.setHours(23, 59, 59, 999);
+
+  let start = new Date(now);
+  let end = new Date(now);
+  let bucketCount = 7;
+
+  if (preset === "7d") {
+    start.setDate(now.getDate() - 6);
+    start.setHours(0, 0, 0, 0);
+    bucketCount = 7;
+  } else if (preset === "30d") {
+    start.setDate(now.getDate() - 29);
+    start.setHours(0, 0, 0, 0);
+    bucketCount = 6;
+  } else if (preset === "90d") {
+    start.setDate(now.getDate() - 89);
+    start.setHours(0, 0, 0, 0);
+    bucketCount = 6;
+  } else if (preset === "custom" && fromStr && toStr) {
+    start = new Date(`${fromStr}T00:00:00`);
+    end = new Date(`${toStr}T23:59:59.999`);
+    const days = Math.max(1, Math.ceil((end.getTime() - start.getTime()) / 86400000));
+    bucketCount = Math.min(8, Math.max(4, days <= 10 ? days : 6));
+  } else {
+    const times = records.map((r) => new Date(r.created_at).getTime()).filter(Number.isFinite);
+    const minTime = times.length ? Math.min(...times) : now.getTime() - 29 * 86400000;
+    start = new Date(Math.min(minTime, now.getTime() - 27 * 86400000));
+    start.setHours(0, 0, 0, 0);
+    bucketCount = 6;
+  }
+
+  const totalMs = Math.max(86400000, end.getTime() - start.getTime() + 1);
+  const stepMs = totalMs / bucketCount;
+
+  const buckets: TimelineBucket[] = Array.from({ length: bucketCount }, (_, i) => {
+    const bStart = new Date(start.getTime() + i * stepMs);
+    const bEnd = new Date(start.getTime() + (i + 1) * stepMs - 1);
+    const shortFmt = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short" });
+    return {
+      label:
+        preset === "7d"
+          ? bStart.toLocaleDateString("en-IN", { weekday: "short" })
+          : shortFmt.format(bStart),
+      subLabel:
+        preset === "7d"
+          ? bStart.toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short" })
+          : `${shortFmt.format(bStart)} – ${shortFmt.format(bEnd)}`,
+      counts: emptyStatusCounts(),
+      total: 0,
+    };
+  });
+
+  for (const r of records) {
+    const t = new Date(r.created_at).getTime();
+    if (!Number.isFinite(t) || t < start.getTime() || t > end.getTime()) continue;
+    const idx = Math.min(bucketCount - 1, Math.max(0, Math.floor((t - start.getTime()) / stepMs)));
+    buckets[idx].counts[r.status] += 1;
+    buckets[idx].total += 1;
+  }
+
+  return buckets;
+}
+
+const panelCls = "rounded-lg border border-white/[0.08] bg-[#171B18]";
 
 export const AdminDashboardClient: React.FC<AdminDashboardClientProps> = ({
   initialEnquiries,
+  adminName,
 }) => {
   const [enquiries, setEnquiries] = useState<Enquiry[]>(initialEnquiries);
+  const [activeTab, setActiveTab] = useState<SectionTab>("projects");
+  const [addModalOpen, setAddModalOpen] = useState(false);
+
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>("all");
   const [expandedId, setExpandedId] = useState<string | null>(null);
+
+  // Inline budget edit state
+  const [editingBudgetId, setEditingBudgetId] = useState<string | null>(null);
+  const [draftBudget, setDraftBudget] = useState("");
+
+  // Per-project admin note drafts
+  const [noteDrafts, setNoteDrafts] = useState<Record<string, string>>({});
+  const [savingNoteId, setSavingNoteId] = useState<string | null>(null);
+  const noteRefs = useRef<Record<string, HTMLTextAreaElement | null>>({});
+
+  // Analytics date frame
+  const [datePreset, setDatePreset] = useState<DateRangePreset>("90d");
+  const [customFrom, setCustomFrom] = useState(() => {
+    const d = new Date();
+    d.setDate(d.getDate() - 30);
+    return d.toISOString().slice(0, 10);
+  });
+  const [customTo, setCustomTo] = useState(() => new Date().toISOString().slice(0, 10));
+
   const [isPending, startTransition] = useTransition();
   const [isSyncing, setIsSyncing] = useState(false);
-  const [lastSyncedAt, setLastSyncedAt] = useState<Date>(new Date());
+  const [toast, setToast] = useState<string | null>(null);
+
+  const showToast = useCallback((msg: string) => {
+    setToast(msg);
+    window.setTimeout(() => setToast((prev) => (prev === msg ? null : prev)), 2600);
+  }, []);
 
   const syncLatest = useCallback(async () => {
     try {
@@ -94,45 +192,197 @@ export const AdminDashboardClient: React.FC<AdminDashboardClientProps> = ({
       const latest = await getLatestEnquiriesAction();
       if (latest && Array.isArray(latest)) {
         setEnquiries(latest);
-        setLastSyncedAt(new Date());
+        showToast("Synced");
       }
     } catch (err) {
-      console.error("Failed to sync enquiries:", err);
+      console.error("Failed to sync:", err);
+      showToast("Sync failed");
     } finally {
       setIsSyncing(false);
     }
-  }, []);
+  }, [showToast]);
 
-  // Auto-refresh every 5 seconds so public landing page enquiries appear live
+  // Background poll pauses when editing budget or typing a note so drafts never clash
   useEffect(() => {
     let active = true;
     const interval = setInterval(async () => {
+      if (editingBudgetId || savingNoteId) return;
       try {
         const latest = await getLatestEnquiriesAction();
         if (active && latest && Array.isArray(latest)) {
           setEnquiries(latest);
-          setLastSyncedAt(new Date());
         }
-      } catch (err) {
-        console.warn("Background auto-poll:", err);
+      } catch {
+        // Silent background poll
       }
-    }, 5000);
-
+    }, 15000);
     return () => {
       active = false;
       clearInterval(interval);
     };
-  }, []);
+  }, [editingBudgetId, savingNoteId]);
 
-  // Operational metrics
-  const totalCount = enquiries.length;
-  const newCount = enquiries.filter((e) => e.status === "new").length;
-  const inProgressCount = enquiries.filter((e) => e.status === "in_progress").length;
-  const completedCount = enquiries.filter((e) => e.status === "completed").length;
+  const counts = useMemo(() => {
+    const c = emptyStatusCounts();
+    for (const e of enquiries) c[e.status] += 1;
+    return c;
+  }, [enquiries]);
+
+  const totalPipelineCr = useMemo(
+    () => enquiries.reduce((sum, e) => sum + parseBudgetToCr(e.estimated_budget), 0),
+    [enquiries]
+  );
+
+  const filteredEnquiries = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return enquiries.filter((e) => {
+      const matchesStatus = statusFilter === "all" || e.status === statusFilter;
+      if (!matchesStatus) return false;
+      if (!q) return true;
+      return (
+        e.full_name.toLowerCase().includes(q) ||
+        e.email.toLowerCase().includes(q) ||
+        e.phone.toLowerCase().includes(q) ||
+        e.enquiry_number.toLowerCase().includes(q) ||
+        (e.site_location && e.site_location.toLowerCase().includes(q)) ||
+        (e.city && e.city.toLowerCase().includes(q)) ||
+        e.building_type.toLowerCase().includes(q) ||
+        (e.estimated_budget && e.estimated_budget.toLowerCase().includes(q)) ||
+        (e.additional_notes && e.additional_notes.toLowerCase().includes(q))
+      );
+    });
+  }, [enquiries, search, statusFilter]);
+
+  const scopedRecords = useMemo(() => {
+    if (datePreset === "all") return enquiries;
+    const now = new Date();
+    now.setHours(23, 59, 59, 999);
+    let minMs = 0;
+    let maxMs = now.getTime();
+    if (datePreset === "7d") minMs = now.getTime() - 7 * 86400000;
+    else if (datePreset === "30d") minMs = now.getTime() - 30 * 86400000;
+    else if (datePreset === "90d") minMs = now.getTime() - 90 * 86400000;
+    else if (datePreset === "custom") {
+      if (customFrom) minMs = new Date(`${customFrom}T00:00:00`).getTime();
+      if (customTo) maxMs = new Date(`${customTo}T23:59:59.999`).getTime();
+    }
+    return enquiries.filter((e) => {
+      const t = new Date(e.created_at).getTime();
+      return t >= minMs && t <= maxMs;
+    });
+  }, [enquiries, datePreset, customFrom, customTo]);
+
+  const analytics = useMemo(() => {
+    const statusCount = emptyStatusCounts();
+    const budgetByStatus: Record<EnquiryStatus, number> = {
+      new: 0,
+      contacted: 0,
+      in_progress: 0,
+      completed: 0,
+      closed: 0,
+    };
+    const typologyMap = new Map<string, number>();
+    const cityMap = new Map<string, number>();
+    const channelMap = new Map<string, number>();
+    let totalCr = 0;
+
+    for (const r of scopedRecords) {
+      statusCount[r.status] += 1;
+      const cr = parseBudgetToCr(r.estimated_budget);
+      budgetByStatus[r.status] += cr;
+      totalCr += cr;
+
+      const typ = normalizeTypology(r.building_type);
+      typologyMap.set(typ, (typologyMap.get(typ) ?? 0) + 1);
+
+      const city = r.city?.trim() || "Unspecified";
+      cityMap.set(city, (cityMap.get(city) ?? 0) + 1);
+
+      const ch = (r.preferred_contact_method || "phone").toLowerCase();
+      channelMap.set(ch, (channelMap.get(ch) ?? 0) + 1);
+    }
+
+    const total = scopedRecords.length;
+    return {
+      total,
+      statusCount,
+      totalCr,
+      completedRate: total > 0 ? Math.round((statusCount.completed / total) * 100) : 0,
+      contactedRate: total > 0 ? Math.round(((total - statusCount.new) / total) * 100) : 0,
+      statusSlices: STATUS_ORDER.map((st) => ({
+        key: st,
+        label: STATUS_CONFIG[st].label,
+        value: statusCount[st],
+        color: STATUS_CONFIG[st].hex,
+      })),
+      budgetBars: STATUS_ORDER.map((st) => ({
+        key: st,
+        label: STATUS_CONFIG[st].label,
+        value: budgetByStatus[st],
+        valueText: formatCr(budgetByStatus[st]),
+        color: STATUS_CONFIG[st].hex,
+      })),
+      typologyBars: [...typologyMap.entries()]
+        .sort((a, b) => b[1] - a[1])
+        .map(([label, value], i) => ({
+          key: label,
+          label,
+          value,
+          valueText: `${value}`,
+          color: ["#C8AE76", "#3EA668", "#3B82F6", "#F59E0B", "#EF4444", "#9BA39D"][i % 6],
+        })),
+      cityBars: [...cityMap.entries()]
+        .sort((a, b) => b[1] - a[1])
+        .slice(0, 6)
+        .map(([label, value]) => ({
+          key: label,
+          label,
+          value,
+          valueText: String(value),
+          color: "#3EA668",
+        })),
+      channelSlices: [...channelMap.entries()]
+        .sort((a, b) => b[1] - a[1])
+        .map(([key, value]) => ({
+          key,
+          label: CHANNEL_LABELS[key] || key,
+          value,
+          color: CHANNEL_COLORS[key] || "#71717A",
+        })),
+      buckets: buildTimelineBuckets(scopedRecords, datePreset, customFrom, customTo),
+    };
+  }, [scopedRecords, datePreset, customFrom, customTo]);
+
+  const globalDonutSlices = useMemo(
+    () =>
+      STATUS_ORDER.map((st) => ({
+        key: st,
+        label: STATUS_CONFIG[st].shortLabel,
+        value: counts[st],
+        color: STATUS_CONFIG[st].hex,
+      })),
+    [counts]
+  );
+
+  const globalBudgetBars = useMemo(
+    () =>
+      STATUS_ORDER.map((st) => {
+        const cr = enquiries
+          .filter((e) => e.status === st)
+          .reduce((sum, e) => sum + parseBudgetToCr(e.estimated_budget), 0);
+        return {
+          key: st,
+          label: STATUS_CONFIG[st].label,
+          value: cr,
+          valueText: formatCr(cr),
+          color: STATUS_CONFIG[st].hex,
+        };
+      }),
+    [enquiries]
+  );
 
   const handleStatusChange = (enquiryId: string, newStatus: EnquiryStatus) => {
     startTransition(async () => {
-      // Optimistic update — immediate visual state change
       setEnquiries((prev) =>
         prev.map((e) =>
           e.id === enquiryId
@@ -141,458 +391,937 @@ export const AdminDashboardClient: React.FC<AdminDashboardClientProps> = ({
         )
       );
       await updateEnquiryStatusAction(enquiryId, newStatus);
+      showToast(`Moved to ${STATUS_CONFIG[newStatus].shortLabel}`);
     });
   };
 
-  const filteredEnquiries = enquiries.filter((e) => {
-    const matchesSearch =
-      e.full_name.toLowerCase().includes(search.toLowerCase()) ||
-      e.email.toLowerCase().includes(search.toLowerCase()) ||
-      e.enquiry_number.toLowerCase().includes(search.toLowerCase()) ||
-      (e.site_location && e.site_location.toLowerCase().includes(search.toLowerCase())) ||
-      e.building_type.toLowerCase().includes(search.toLowerCase());
+  const beginBudgetEdit = (enq: Enquiry) => {
+    setEditingBudgetId(enq.id);
+    setDraftBudget(enq.estimated_budget || "");
+  };
 
-    const matchesStatus = statusFilter === "all" || e.status === statusFilter;
+  const saveBudgetEdit = (enquiryId: string) => {
+    const trimmed = draftBudget.trim();
+    setEditingBudgetId(null);
+    startTransition(async () => {
+      setEnquiries((prev) =>
+        prev.map((e) =>
+          e.id === enquiryId
+            ? { ...e, estimated_budget: trimmed || null, updated_at: new Date().toISOString() }
+            : e
+        )
+      );
+      const res = await updateEnquiryBudgetAction(enquiryId, trimmed);
+      showToast(res.success ? "Budget updated" : res.error || "Budget update failed");
+    });
+  };
 
-    return matchesSearch && matchesStatus;
-  });
-
-  const getFilterButtonClass = (st: string, isActive: boolean) => {
-    const base =
-      "py-1.5 px-3.5 uppercase tracking-wider border cursor-pointer transition-colors rounded-sm text-xs font-medium inline-flex items-center gap-1.5";
-
-    if (!isActive) {
-      return `${base} bg-[#FAF9F5] text-[#626A66] border-[#DDD8CC] hover:border-[#202622] hover:text-[#202622]`;
+  const openNotesForProject = (enq: Enquiry) => {
+    setExpandedId(enq.id);
+    if (noteDrafts[enq.id] === undefined) {
+      setNoteDrafts((prev) => ({ ...prev, [enq.id]: enq.additional_notes || "" }));
     }
+    window.setTimeout(() => {
+      noteRefs.current[enq.id]?.focus();
+    }, 60);
+  };
 
-    switch (st) {
-      case "all":
-        return `${base} bg-[#202622] text-[#FAF9F5] border-[#202622] font-semibold`;
-      case "new":
-        return `${base} bg-[#B3261E] text-white border-[#B3261E] font-semibold shadow-xs`;
-      case "contacted":
-        return `${base} bg-[#926000] text-white border-[#926000] font-semibold shadow-xs`;
-      case "in_progress":
-        return `${base} bg-[#245A86] text-white border-[#245A86] font-semibold shadow-xs`;
-      case "completed":
-        return `${base} bg-[#27663E] text-white border-[#27663E] font-semibold shadow-xs`;
-      case "closed":
-        return `${base} bg-[#58615B] text-white border-[#58615B] font-semibold shadow-xs`;
-      default:
-        return `${base} bg-[#202622] text-white border-[#202622]`;
+  const toggleExpand = (enq: Enquiry) => {
+    if (expandedId === enq.id) {
+      setExpandedId(null);
+      return;
+    }
+    setExpandedId(enq.id);
+    if (noteDrafts[enq.id] === undefined) {
+      setNoteDrafts((prev) => ({ ...prev, [enq.id]: enq.additional_notes || "" }));
     }
   };
 
+  const saveNote = async (enq: Enquiry) => {
+    const draft = noteDrafts[enq.id] ?? enq.additional_notes ?? "";
+    setSavingNoteId(enq.id);
+    try {
+      const res = await updateEnquiryNotesAction(enq.id, draft);
+      if (res.success) {
+        const trimmed = draft.trim() || null;
+        setEnquiries((prev) =>
+          prev.map((item) =>
+            item.id === enq.id
+              ? { ...item, additional_notes: trimmed, updated_at: res.updatedAt || item.updated_at }
+              : item
+          )
+        );
+        setNoteDrafts((prev) => ({ ...prev, [enq.id]: draft.trim() }));
+        showToast("Note saved");
+      } else {
+        showToast(res.error || "Failed to save note");
+      }
+    } finally {
+      setSavingNoteId(null);
+    }
+  };
+
+  const handleProjectCreated = (project: Enquiry) => {
+    setEnquiries((prev) => [project, ...prev]);
+    setActiveTab("projects");
+    setStatusFilter("all");
+    showToast(`Added ${project.enquiry_number}`);
+  };
+
+  const jumpToStatus = (st: string) => {
+    setActiveTab("projects");
+    setStatusFilter((prev) => (prev === st && st !== "all" ? "all" : st));
+  };
+
+  const exportCsv = () => {
+    const headers = [
+      "Ref",
+      "Client",
+      "Phone",
+      "Email",
+      "Typology",
+      "Location",
+      "City",
+      "Owns Land",
+      "Land Size",
+      "Built-up Area",
+      "Floors",
+      "Bedrooms",
+      "Estimated Budget",
+      "Status",
+      "Notes",
+      "Created At",
+    ];
+    const esc = (v: unknown) => `"${String(v ?? "").replace(/"/g, '""')}"`;
+    const rows = filteredEnquiries.map((e) =>
+      [
+        e.enquiry_number,
+        e.full_name,
+        e.phone,
+        e.email,
+        e.building_type,
+        e.site_location,
+        e.city,
+        e.owns_land ? "Yes" : "No",
+        e.land_size ? `${e.land_size} ${e.land_unit || "sq.ft"}` : "",
+        e.built_up_area ? `${e.built_up_area} sq.ft` : "",
+        e.number_of_floors,
+        e.bedrooms,
+        e.estimated_budget,
+        STATUS_CONFIG[e.status].label,
+        e.additional_notes,
+        new Date(e.created_at).toLocaleDateString("en-IN"),
+      ]
+        .map(esc)
+        .join(",")
+    );
+    const blob = new Blob([[headers.join(","), ...rows].join("\n")], {
+      type: "text/csv;charset=utf-8;",
+    });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `ld-projects-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+    showToast(`Exported ${filteredEnquiries.length} rows`);
+  };
+
   return (
-    <div className="space-y-8 lg:space-y-9">
-      {/* 1. Dashboard Title Area & Live Synchronization */}
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-        <div>
-          <div className="text-[11px] font-sans font-semibold uppercase tracking-[0.2em] text-[#626A66] mb-1.5">
-            ADMINISTRATIVE GOVERNANCE &amp; ENQUIRY LEDGER
-          </div>
-          <h1 className="font-display text-3xl sm:text-4xl text-[#202622] font-normal tracking-tight">
-            Executive Lead Management Console
-          </h1>
-        </div>
-
-        {/* Live sync pill & manual trigger */}
-        <div className="flex items-center gap-3">
-          <div className="flex items-center gap-2 px-3 py-1.5 bg-[#FAF9F5] border border-[#DDD8CC] rounded-sm text-xs font-sans">
-            <span className="w-2 h-2 rounded-full bg-[#526653] animate-pulse" />
-            <span className="text-[#626A66] text-xs">
-              Live Synced{" "}
-              {lastSyncedAt.toLocaleTimeString([], {
-                hour: "2-digit",
-                minute: "2-digit",
-                second: "2-digit",
-              })}
-            </span>
-          </div>
-
-          <button
-            type="button"
-            onClick={syncLatest}
-            disabled={isSyncing}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#FAF9F5] hover:bg-[#F3F0E8] border border-[#DDD8CC] hover:border-[#202622] text-xs font-sans text-[#202622] transition-colors cursor-pointer disabled:opacity-50 rounded-sm"
-            title="Refresh latest inquiries"
-          >
-            <RefreshCw
-              className={`w-3.5 h-3.5 text-[#526653] ${isSyncing ? "animate-spin" : ""}`}
-            />
-            <span className="font-medium">Sync</span>
-          </button>
-        </div>
-      </div>
-
-      {/* 2. Functional KPI Cards (Section 3) */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
-        {/* Total Enquiries */}
-        <div className="p-6 bg-[#FAF9F5] border border-[#DDD8CC] rounded-sm flex flex-col justify-between">
-          <div className="flex items-center justify-between mb-2">
-            <span className="text-[11px] font-sans font-medium uppercase tracking-[0.15em] text-[#626A66]">
-              TOTAL ENQUIRIES
-            </span>
-          </div>
-          <div className="font-display text-4xl sm:text-[42px] text-[#202622] font-semibold leading-tight">
-            {totalCount}
-          </div>
-          <span className="text-xs font-sans text-[#626A66] mt-1.5 block">
-            Recorded in registry
-          </span>
-        </div>
-
-        {/* New / Actionable — High-Priority Red Treatment */}
-        <div className="p-6 bg-[#FCE8E6] border border-[#F5C2BE] rounded-sm flex flex-col justify-between shadow-xs">
-          <div className="flex items-center justify-between mb-2">
-            <span className="text-[11px] font-sans font-semibold uppercase tracking-[0.15em] text-[#B3261E]">
-              NEW / ACTIONABLE
-            </span>
-            {newCount > 0 && (
-              <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-bold bg-[#B3261E] text-white">
-                <AlertCircle className="w-3 h-3" />
-                ACTION REQ
+    <div
+      style={{ backgroundColor: "#0D0F0E" }}
+      className="min-h-screen bg-[#0D0F0E] text-[#EFECE5] flex flex-col selection:bg-[#C8AE76]/30 selection:text-[#EFECE5]"
+    >
+      {/* Sleek Single Top Bar: Studio + Projects / Analytics tabs on left, Sync / Add / Site / Exit on right */}
+      <header
+        style={{ backgroundColor: "rgba(19, 22, 20, 0.92)" }}
+        className="h-16 bg-[#131614]/92 backdrop-blur-md border-b border-white/[0.07] sticky top-0 z-30"
+      >
+        <div className="max-w-[1480px] h-full mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-4">
+          <div className="flex items-center gap-4 sm:gap-7 min-w-0">
+            {/* Compact Brand */}
+            <div className="flex items-center gap-2.5 shrink-0">
+              <div className="w-7 h-7 rounded-md bg-[#EFECE5] text-[#0D0F0E] flex items-center justify-center font-display text-sm font-bold">
+                LD
+              </div>
+              <span className="hidden sm:inline text-[15px] font-semibold text-[#EFECE5] tracking-tight">
+                LD Studio
               </span>
-            )}
-          </div>
-          <div className="font-display text-4xl sm:text-[42px] text-[#B3261E] font-bold leading-tight">
-            {newCount}
-          </div>
-          <span className="text-xs font-sans text-[#B3261E] mt-1.5 font-medium block">
-            Pending first outreach
-          </span>
-        </div>
+            </div>
 
-        {/* Active in Design — Semantic Blue Treatment */}
-        <div className="p-6 bg-[#E7F0FA] border border-[#C2D9EE] rounded-sm flex flex-col justify-between">
-          <div className="flex items-center justify-between mb-2">
-            <span className="text-[11px] font-sans font-semibold uppercase tracking-[0.15em] text-[#245A86]">
-              ACTIVE IN DESIGN
-            </span>
-          </div>
-          <div className="font-display text-4xl sm:text-[42px] text-[#245A86] font-semibold leading-tight">
-            {inProgressCount}
-          </div>
-          <span className="text-xs font-sans text-[#245A86] mt-1.5 block">
-            Under drafting &amp; review
-          </span>
-        </div>
-
-        {/* Delivered — Semantic Green Treatment */}
-        <div className="p-6 bg-[#E5F3E9] border border-[#BFDFCB] rounded-sm flex flex-col justify-between">
-          <div className="flex items-center justify-between mb-2">
-            <span className="text-[11px] font-sans font-semibold uppercase tracking-[0.15em] text-[#27663E]">
-              DELIVERED
-            </span>
-          </div>
-          <div className="font-display text-4xl sm:text-[42px] text-[#27663E] font-semibold leading-tight">
-            {completedCount}
-          </div>
-          <span className="text-xs font-sans text-[#27663E] mt-1.5 block">
-            Completed commissions
-          </span>
-        </div>
-      </div>
-
-      {/* 3. Search and Functional Filters */}
-      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4 p-4 sm:p-5 bg-[#FAF9F5] border border-[#DDD8CC] rounded-sm">
-        {/* Search Field */}
-        <div className="relative flex-1 max-w-md">
-          <Search className="w-4 h-4 text-[#626A66] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-          <input
-            type="text"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search by client, location, reference number, or typology..."
-            className="w-full bg-[#FAF9F5] border border-[#DDD8CC] focus:border-[#526653] focus:bg-[#FFFFFF] text-[#202622] text-xs font-sans pl-10 pr-3.5 py-2.5 outline-none transition-colors placeholder:text-[#626A66]/70 rounded-sm"
-          />
-        </div>
-
-        {/* Status Filters with Semantic Dot Indicators */}
-        <div className="flex flex-wrap items-center gap-1.5 text-xs font-sans">
-          {["all", "new", "contacted", "in_progress", "completed", "closed"].map((st) => {
-            const isActive = statusFilter === st;
-            const config = st !== "all" ? STATUS_CONFIG[st as EnquiryStatus] : null;
-
-            return (
+            {/* Only Projects & Analytics */}
+            <nav aria-label="Admin sections" className="flex items-center gap-1 p-1 rounded-lg bg-[#0D0F0E]/80 border border-white/[0.07]">
               <button
-                key={st}
                 type="button"
-                onClick={() => setStatusFilter(st)}
-                className={getFilterButtonClass(st, isActive)}
+                onClick={() => setActiveTab("projects")}
+                className={`inline-flex items-center gap-2 px-3.5 py-1.5 rounded-md text-[13.5px] font-medium transition-colors cursor-pointer ${
+                  activeTab === "projects"
+                    ? "bg-[#EFECE5] text-[#0D0F0E]"
+                    : "text-[#A4ACA6] hover:text-[#EFECE5]"
+                }`}
               >
-                {config && (
-                  <span
-                    className={`w-2 h-2 rounded-full ${
-                      isActive ? "bg-white" : config.indicator
-                    }`}
-                  />
-                )}
-                <span>{st === "new" ? "NEW / UNCONTACTED" : st.replace("_", " ")}</span>
+                <FolderKanban className="w-4 h-4" />
+                <span>Projects</span>
+                <span
+                  className={`font-mono text-xs tabular-nums ${
+                    activeTab === "projects" ? "text-[#0D0F0E]/70" : "text-[#7D857F]"
+                  }`}
+                >
+                  {enquiries.length}
+                </span>
               </button>
-            );
-          })}
+
+              <button
+                type="button"
+                onClick={() => setActiveTab("analytics")}
+                className={`inline-flex items-center gap-2 px-3.5 py-1.5 rounded-md text-[13.5px] font-medium transition-colors cursor-pointer ${
+                  activeTab === "analytics"
+                    ? "bg-[#EFECE5] text-[#0D0F0E]"
+                    : "text-[#A4ACA6] hover:text-[#EFECE5]"
+                }`}
+              >
+                <BarChart3 className="w-4 h-4" />
+                <span>Analytics</span>
+              </button>
+            </nav>
+          </div>
+
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={syncLatest}
+              disabled={isSyncing}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-[#171B18] hover:bg-white/[0.08] border border-white/[0.1] text-[13.5px] font-medium text-[#E0DDD5] hover:text-[#EFECE5] rounded-md cursor-pointer disabled:opacity-50 transition-colors"
+            >
+              <RefreshCw
+                className={`w-4 h-4 text-[#3EA668] ${isSyncing ? "animate-spin" : ""}`}
+              />
+              <span className="hidden sm:inline">Sync</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setAddModalOpen(true)}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-[#EFECE5] hover:bg-white text-[#0D0F0E] text-[13.5px] font-semibold rounded-md cursor-pointer transition-colors"
+            >
+              <Plus className="w-4 h-4" />
+              <span className="hidden sm:inline">Add Project</span>
+            </button>
+
+            <div className="hidden md:block h-5 w-px bg-white/[0.08] mx-1" />
+
+            <Link
+              href="/"
+              title="Back to website"
+              className="hidden md:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md text-[13px] text-[#A4ACA6] hover:text-[#EFECE5] hover:bg-white/[0.05] transition-colors"
+            >
+              <ArrowLeft className="w-4 h-4" />
+              <span>Site</span>
+            </Link>
+
+            <form action={logoutAction} className="hidden sm:block">
+              <button
+                type="submit"
+                title={`Sign out (${adminName})`}
+                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md text-[13px] text-[#A4ACA6] hover:text-[#FCA5A5] hover:bg-[#EF4444]/10 transition-colors cursor-pointer"
+              >
+                <LogOut className="w-4 h-4" />
+                <span>Exit</span>
+              </button>
+            </form>
+          </div>
         </div>
-      </div>
+      </header>
 
-      {/* 4. Enquiry Table with Prioritization and Fixed Grid */}
-      <div className="border border-[#DDD8CC] bg-[#FAF9F5] rounded-sm overflow-x-auto">
-        <table className="w-full table-fixed min-w-[1040px] text-left text-xs font-sans">
-          <thead className="bg-[#EAE6DC] text-[#626A66] uppercase tracking-wider border-b border-[#DDD8CC] text-[11px] font-semibold">
-            <tr>
-              <th className="w-[15%] py-3.5 px-6">REFERENCE #</th>
-              <th className="w-[22%] py-3.5 px-6">CLIENT CONTACT</th>
-              <th className="w-[24%] py-3.5 px-6">TYPOLOGY &amp; PARCEL</th>
-              <th className="w-[14%] py-3.5 px-6">ESTIMATED BUDGET</th>
-              <th className="w-[14%] py-3.5 px-6">STATUS WORKFLOW</th>
-              <th className="w-[11%] py-3.5 px-6 text-right">ONE-CLICK ACTIONS</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-[#DDD8CC]">
-            {filteredEnquiries.length === 0 ? (
-              <tr>
-                <td colSpan={6} className="py-12 text-center text-[#626A66]">
-                  No enquiry records matched your search parameters.
-                </td>
-              </tr>
-            ) : (
-              filteredEnquiries.map((enq) => {
-                const isExpanded = expandedId === enq.id;
-                const isNew = enq.status === "new";
-                const statusCfg = STATUS_CONFIG[enq.status];
-                const rawPhone = enq.phone.replace(/[^0-9]/g, "");
-                const waMessage = encodeURIComponent(
-                  `Hello ${enq.full_name}, this is the Principal Architectural Desk at LD Developers regarding your enquiry ${enq.enquiry_number} for a ${enq.building_type}. We have reviewed your plot parameters and would like to schedule a formal consultation.`
-                );
-                const waUrl = `https://wa.me/${rawPhone}?text=${waMessage}`;
+      <main className="flex-1 p-4 sm:p-6 lg:p-8 space-y-6 max-w-[1480px] w-full mx-auto">
+          {activeTab === "projects" ? (
+            <>
+              {/* Unified single-strip KPI ledger (clean hairlines, zero card confetti) */}
+              <div className={`${panelCls} grid grid-cols-2 md:grid-cols-5 divide-y md:divide-y-0 md:divide-x divide-white/[0.07] overflow-hidden`}>
+                <button
+                  type="button"
+                  onClick={() => setStatusFilter("all")}
+                  className={`p-5 text-left transition-colors cursor-pointer ${
+                    statusFilter === "all" ? "bg-white/[0.04]" : "hover:bg-white/[0.025]"
+                  }`}
+                >
+                  <p className="text-[13px] font-medium text-[#8E9690]">Total</p>
+                  <p className="mt-1.5 text-4xl font-semibold tracking-tight text-[#EFECE5] tabular-nums">
+                    {enquiries.length}
+                  </p>
+                </button>
 
-                return (
-                  <React.Fragment key={enq.id}>
-                    <tr
-                      className={`transition-colors border-b border-[#DDD8CC] ${
-                        isNew
-                          ? "bg-[#FCE8E6]/25 hover:bg-[#FCE8E6]/40 border-l-4 border-l-[#B3261E]"
-                          : "hover:bg-[#F3F0E8]/60 border-l-4 border-l-transparent"
-                      }`}
+                <button
+                  type="button"
+                  onClick={() => jumpToStatus("new")}
+                  className={`p-5 text-left transition-colors cursor-pointer ${
+                    statusFilter === "new" ? "bg-[#EF4444]/12" : "hover:bg-[#EF4444]/[0.06]"
+                  }`}
+                >
+                  <p className="flex items-center gap-1.5 text-[13px] font-medium text-[#FCA5A5]">
+                    <span className="w-2 h-2 rounded-full bg-[#EF4444]" />
+                    New / Uncontacted
+                  </p>
+                  <p className="mt-1.5 text-4xl font-semibold tracking-tight text-[#F87171] tabular-nums">
+                    {counts.new}
+                  </p>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => jumpToStatus("in_progress")}
+                  className={`p-5 text-left transition-colors cursor-pointer ${
+                    statusFilter === "in_progress" ? "bg-[#3B82F6]/12" : "hover:bg-[#3B82F6]/[0.06]"
+                  }`}
+                >
+                  <p className="flex items-center gap-1.5 text-[13px] font-medium text-[#93C5FD]">
+                    <span className="w-2 h-2 rounded-full bg-[#3B82F6]" />
+                    Active
+                  </p>
+                  <p className="mt-1.5 text-4xl font-semibold tracking-tight text-[#60A5FA] tabular-nums">
+                    {counts.in_progress}
+                  </p>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => jumpToStatus("completed")}
+                  className={`p-5 text-left transition-colors cursor-pointer ${
+                    statusFilter === "completed" ? "bg-[#22C55E]/12" : "hover:bg-[#22C55E]/[0.06]"
+                  }`}
+                >
+                  <p className="flex items-center gap-1.5 text-[13px] font-medium text-[#86EFAC]">
+                    <span className="w-2 h-2 rounded-full bg-[#22C55E]" />
+                    Completed
+                  </p>
+                  <p className="mt-1.5 text-4xl font-semibold tracking-tight text-[#4ADE80] tabular-nums">
+                    {counts.completed}
+                  </p>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setActiveTab("analytics")}
+                  className="col-span-2 md:col-span-1 p-5 text-left hover:bg-white/[0.025] transition-colors cursor-pointer"
+                >
+                  <p className="text-[13px] font-medium text-[#8E9690]">Est. Pipeline</p>
+                  <p className="mt-1.5 text-3xl font-semibold tracking-tight text-[#C8AE76] tabular-nums leading-10">
+                    {formatCr(totalPipelineCr)}
+                  </p>
+                </button>
+              </div>
+
+              {/* Compact Visual Overview Strip */}
+              <div className="grid grid-cols-1 xl:grid-cols-12 gap-4">
+                <div className={`xl:col-span-5 p-5 ${panelCls}`}>
+                  <div className="flex items-center justify-between mb-4">
+                    <h2 className="text-[14.5px] font-semibold text-[#EFECE5]">Status mix</h2>
+                    <span className="text-xs text-[#7D857F]">Click to filter</span>
+                  </div>
+                  <InteractiveDonutChart
+                    slices={globalDonutSlices}
+                    centerLabel="TOTAL"
+                    size={164}
+                    thickness={22}
+                    activeKey={statusFilter}
+                    onSliceClick={(key) => jumpToStatus(key)}
+                  />
+                </div>
+
+                <div className={`xl:col-span-7 p-5 ${panelCls}`}>
+                  <div className="flex items-center justify-between mb-4">
+                    <h2 className="text-[14.5px] font-semibold text-[#EFECE5]">Pipeline value by status</h2>
+                    <button
+                      type="button"
+                      onClick={() => setActiveTab("analytics")}
+                      className="text-[13px] font-medium text-[#C8AE76] hover:text-[#EFECE5] cursor-pointer transition-colors"
                     >
-                      {/* Reference # Container (Section 4) */}
-                      <td className="w-[15%] py-4 px-6 align-top">
-                        <div className="inline-block px-2.5 py-1.5 bg-[#EAE6DC] border border-[#DDD8CC] rounded-sm">
-                          <span className="font-mono text-[12.5px] font-semibold text-[#343B33] block leading-tight">
-                            {enq.enquiry_number}
-                          </span>
-                          <span className="text-[10.5px] text-[#626A66] block mt-0.5">
-                            {new Date(enq.created_at).toLocaleDateString("en-IN", {
-                              day: "numeric",
-                              month: "short",
-                              year: "numeric",
-                            })}
-                          </span>
-                        </div>
-                        {isNew && (
-                          <span className="inline-block mt-1.5 px-1.5 py-0.5 rounded text-[9.5px] font-bold bg-[#FCE8E6] text-[#B3261E] border border-[#F5C2BE]">
-                            UNCONTACTED
-                          </span>
-                        )}
-                      </td>
+                      Full analytics →
+                    </button>
+                  </div>
+                  <HorizontalBarChart
+                    items={globalBudgetBars}
+                    onItemClick={(key) => jumpToStatus(key)}
+                  />
+                </div>
+              </div>
 
-                      {/* Client Contact — Unified Subtle Box (Section 4) */}
-                      <td className="w-[22%] py-4 px-6 align-top">
-                        <div className="p-3 bg-[#F3F0E8] border border-[#DDD8CC]/70 rounded-sm space-y-1">
-                          <div className="font-semibold text-[13.5px] text-[#202622] leading-tight">
-                            {enq.full_name}
-                          </div>
-                          <div className="text-[#526653] text-[12px] font-mono font-medium">
-                            {enq.phone}
-                          </div>
-                          <div
-                            className="text-[#626A66] text-[11px] truncate"
-                            title={enq.email}
-                          >
-                            {enq.email}
-                          </div>
-                        </div>
-                      </td>
+              {/* Search + Status Pills + Export */}
+              <div className="flex flex-col gap-3">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                  <div className="relative flex-1 max-w-md">
+                    <Search className="w-4 h-4 text-[#7D857F] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                    <input
+                      type="text"
+                      value={search}
+                      onChange={(e) => setSearch(e.target.value)}
+                      placeholder="Search client, ref, city, typology, notes…"
+                      className="w-full bg-[#171B18] border border-white/[0.08] focus:border-[#C8AE76]/60 text-[#EFECE5] text-sm pl-10 pr-3.5 py-2.5 rounded-md outline-none transition-colors placeholder:text-[#6A726D]"
+                    />
+                  </div>
 
-                      {/* Typology & Parcel — Clean text grouping (Section 4) */}
-                      <td className="w-[24%] py-4 px-6 align-top">
-                        <div className="space-y-0.5">
-                          <span className="text-[13.5px] text-[#202622] block font-medium leading-tight">
-                            {enq.building_type}
-                          </span>
-                          <span className="text-[#626A66] text-[12px] block">
-                            {enq.site_location || "Location pending"}, {enq.city || ""}
-                          </span>
-                          {enq.land_size && (
-                            <span className="text-[11px] text-[#526653] font-medium block">
-                              {enq.land_size} {enq.land_unit || "sq.ft"} parcel
-                            </span>
-                          )}
-                        </div>
-                      </td>
+                  <button
+                    type="button"
+                    onClick={exportCsv}
+                    className="inline-flex items-center justify-center gap-2 px-3.5 py-2.5 bg-[#171B18] hover:bg-white/[0.06] border border-white/[0.08] text-[13.5px] font-medium text-[#E0DDD5] rounded-md cursor-pointer transition-colors"
+                  >
+                    <Download className="w-4 h-4 text-[#9BA39D]" />
+                    <span>Export CSV</span>
+                  </button>
+                </div>
+              </div>
 
-                      {/* Estimated Budget — Neutral container (Section 4) */}
-                      <td className="w-[14%] py-4 px-6 align-top">
-                        <div className="px-2.5 py-1.5 bg-[#EAE6DC] border border-[#DDD8CC] rounded-sm inline-block">
-                          <span className="text-[13px] font-semibold text-[#202622] block leading-tight">
-                            {enq.estimated_budget || "In Consultation"}
-                          </span>
-                        </div>
-                      </td>
-
-                      {/* Status Workflow Selector (Section 2 & 5) */}
-                      <td className="w-[14%] py-4 px-6 align-top">
-                        <div className="relative inline-flex items-center">
-                          <select
-                            value={enq.status}
-                            disabled={isPending}
-                            onChange={(e) =>
-                              handleStatusChange(enq.id, e.target.value as EnquiryStatus)
-                            }
-                            className={`text-[11px] uppercase tracking-wider font-semibold py-1.5 pl-3 pr-7 border rounded-sm outline-none cursor-pointer appearance-none transition-colors shadow-xs ${
-                              statusCfg.bg
-                            } ${statusCfg.text} ${statusCfg.border}`}
-                          >
-                            <option value="new">NEW / UNCONTACTED</option>
-                            <option value="contacted">CONTACTED</option>
-                            <option value="in_progress">IN PROGRESS</option>
-                            <option value="completed">COMPLETED</option>
-                            <option value="closed">CLOSED</option>
-                          </select>
-                          <ChevronDown
-                            className={`w-3.5 h-3.5 absolute right-2 pointer-events-none ${statusCfg.text}`}
-                          />
-                        </div>
-                      </td>
-
-                      {/* Actions */}
-                      <td className="w-[11%] py-4 px-6 text-right align-top">
-                        <div className="inline-flex items-center gap-1.5 justify-end">
-                          {/* 1-Click WhatsApp Button */}
-                          <a
-                            href={waUrl}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="w-8 h-8 flex items-center justify-center bg-[#FAF9F5] hover:bg-[#526653] border border-[#DDD8CC] hover:border-[#526653] text-[#526653] hover:text-[#FFFFFF] transition-colors rounded-sm shadow-xs"
-                            title="Direct WhatsApp Consultation"
-                            aria-label="Direct WhatsApp Consultation"
-                          >
-                            <MessageCircle className="w-4 h-4" />
-                          </a>
-
-                          {/* 1-Click Phone Call */}
-                          <a
-                            href={`tel:${enq.phone}`}
-                            className="w-8 h-8 flex items-center justify-center bg-[#FAF9F5] hover:bg-[#526653] border border-[#DDD8CC] hover:border-[#526653] text-[#626A66] hover:text-[#FFFFFF] transition-colors rounded-sm shadow-xs"
-                            title="Call Client"
-                            aria-label="Call Client"
-                          >
-                            <Phone className="w-4 h-4" />
-                          </a>
-
-                          {/* Expand details toggle */}
-                          <button
-                            type="button"
-                            onClick={() => setExpandedId(isExpanded ? null : enq.id)}
-                            className="w-8 h-8 flex items-center justify-center bg-[#FAF9F5] hover:bg-[#EAE6DC] border border-[#DDD8CC] text-[#626A66] hover:text-[#202622] transition-colors cursor-pointer rounded-sm shadow-xs"
-                            title="Inspect Full Specifications"
-                            aria-label="Inspect Full Specifications"
-                          >
-                            {isExpanded ? (
-                              <ChevronUp className="w-4 h-4" />
-                            ) : (
-                              <ChevronDown className="w-4 h-4" />
-                            )}
-                          </button>
-                        </div>
-                      </td>
+              {/* Clean Hairline Projects Table (6 breathable columns — contact, ref & address in dropdown) */}
+              <div className={`${panelCls} overflow-x-auto`}>
+                <table className="w-full min-w-[920px] text-left text-sm">
+                  <thead className="border-b border-white/[0.08] text-xs font-semibold uppercase tracking-[0.06em] text-[#8E9690]">
+                    <tr>
+                      <th className="w-[17%] py-3.5 px-5">Client</th>
+                      <th className="w-[21%] py-3.5 px-5">Project</th>
+                      <th className="w-[15%] py-3.5 px-5">Specs</th>
+                      <th className="w-[15%] py-3.5 px-5">Est. Budget</th>
+                      <th className="w-[19%] py-3.5 px-5">Status</th>
+                      <th className="w-[13%] py-3.5 px-5 text-right">Actions</th>
                     </tr>
-
-                    {/* Expandable Specifications Row */}
-                    {isExpanded && (
-                      <tr className="bg-[#FAF9F5] border-t border-[#DDD8CC]">
-                        <td colSpan={6} className="p-6">
-                          <div className="p-6 bg-[#FAF9F5] border border-[#DDD8CC] rounded-sm space-y-4 text-xs font-sans">
-                            <div className="flex items-center justify-between pb-3 border-b border-[#DDD8CC]">
-                              <div className="text-[11px] font-sans uppercase tracking-[0.2em] text-[#526653] font-semibold">
-                                FULL ARCHITECTURAL SPECIFICATIONS &amp; CLIENT BRIEF
-                              </div>
-                              <div
-                                className={`px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider rounded-sm border ${statusCfg.bg} ${statusCfg.text} ${statusCfg.border}`}
-                              >
-                                CURRENT STATUS: {statusCfg.label}
-                              </div>
-                            </div>
-
-                            <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-                              <div className="p-2.5 bg-[#F3F0E8] border border-[#DDD8CC]/60 rounded-sm">
-                                <span className="text-[#626A66] block text-[10.5px] uppercase font-semibold">
-                                  BUILT-UP AREA
-                                </span>
-                                <span className="text-[#202622] font-medium text-xs">
-                                  {enq.built_up_area
-                                    ? `${enq.built_up_area} sq.ft`
-                                    : "Unspecified"}
-                                </span>
-                              </div>
-                              <div className="p-2.5 bg-[#F3F0E8] border border-[#DDD8CC]/60 rounded-sm">
-                                <span className="text-[#626A66] block text-[10.5px] uppercase font-semibold">
-                                  FLOORS
-                                </span>
-                                <span className="text-[#202622] font-medium text-xs">
-                                  {enq.number_of_floors || "N/A"}
-                                </span>
-                              </div>
-                              <div className="p-2.5 bg-[#F3F0E8] border border-[#DDD8CC]/60 rounded-sm">
-                                <span className="text-[#626A66] block text-[10.5px] uppercase font-semibold">
-                                  BEDROOMS / SUITES
-                                </span>
-                                <span className="text-[#202622] font-medium text-xs">
-                                  {enq.bedrooms || "N/A"}
-                                </span>
-                              </div>
-                              <div className="p-2.5 bg-[#F3F0E8] border border-[#DDD8CC]/60 rounded-sm">
-                                <span className="text-[#626A66] block text-[10.5px] uppercase font-semibold">
-                                  PREFERRED METHOD
-                                </span>
-                                <span className="text-[#526653] uppercase font-semibold text-xs">
-                                  {enq.preferred_contact_method || "whatsapp"}
-                                </span>
-                              </div>
-                            </div>
-
-                            {enq.special_requirements && (
-                              <div className="pt-2">
-                                <span className="text-[#626A66] block text-[10.5px] uppercase font-semibold mb-1">
-                                  SPECIAL ARCHITECTURAL REQUIREMENTS
-                                </span>
-                                <p className="text-[#202622] text-xs italic bg-[#F3F0E8] p-3.5 border border-[#DDD8CC] rounded-sm leading-relaxed">
-                                  {enq.special_requirements}
-                                </p>
-                              </div>
-                            )}
-
-                            {enq.additional_notes && (
-                              <div className="pt-2">
-                                <span className="text-[#626A66] block text-[10.5px] uppercase font-semibold mb-1">
-                                  CLIENT VISION NOTES
-                                </span>
-                                <p className="text-[#202622] text-xs italic bg-[#F3F0E8] p-3.5 border border-[#DDD8CC] rounded-sm leading-relaxed">
-                                  {enq.additional_notes}
-                                </p>
-                              </div>
-                            )}
-                          </div>
+                  </thead>
+                  <tbody className="divide-y divide-white/[0.06]">
+                    {filteredEnquiries.length === 0 ? (
+                      <tr>
+                        <td colSpan={6} className="py-12 text-center text-[#7D857F]">
+                          No projects match your filters.
                         </td>
                       </tr>
+                    ) : (
+                      filteredEnquiries.map((enq) => {
+                        const isExpanded = expandedId === enq.id;
+                        const cfg = STATUS_CONFIG[enq.status];
+                        const isEditing = editingBudgetId === enq.id;
+                        const hasNote = Boolean(enq.additional_notes?.trim());
+                        const currentDraft = noteDrafts[enq.id] ?? enq.additional_notes ?? "";
+                        const noteDirty = currentDraft.trim() !== (enq.additional_notes ?? "").trim();
+                        const rawPhone = enq.phone.replace(/[^0-9]/g, "");
+                        const waUrl = `https://wa.me/${rawPhone}?text=${encodeURIComponent(
+                          `Hello ${enq.full_name}, regarding project ${enq.enquiry_number} (${enq.building_type}) with LD Developers.`
+                        )}`;
+
+                        return (
+                          <React.Fragment key={enq.id}>
+                            <tr className={`transition-colors ${cfg.rowAccent}`}>
+                              {/* Client (Name & Date only — phone/email/ref in dropdown) */}
+                              <td className="py-4 px-5 align-middle">
+                                <div className="font-semibold text-[15px] text-[#EFECE5] leading-snug">
+                                  {enq.full_name}
+                                </div>
+                                <div className="text-[12.5px] text-[#7D857F] mt-0.5 tabular-nums">
+                                  {new Date(enq.created_at).toLocaleDateString("en-IN", {
+                                    day: "numeric",
+                                    month: "short",
+                                    year: "numeric",
+                                  })}
+                                </div>
+                              </td>
+
+                              {/* Project (Typology + Parcel size/ownership — address in dropdown) */}
+                              <td className="py-4 px-5 align-middle">
+                                <div className="text-[14px] text-[#EFECE5] font-medium leading-snug">
+                                  {enq.building_type}
+                                </div>
+                                <div className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 mt-0.5 text-[12.5px]">
+                                  {enq.land_size ? (
+                                    <span className="text-[#C8AE76] font-mono tabular-nums">
+                                      {enq.land_size.toLocaleString("en-IN")} {enq.land_unit || "sq.ft"}
+                                    </span>
+                                  ) : null}
+                                  <span
+                                    className={
+                                      enq.owns_land ? "text-[#4ADE80]/90" : "text-[#FBBF24]/90"
+                                    }
+                                  >
+                                    {enq.owns_land ? "Owns land" : "Needs plot"}
+                                  </span>
+                                </div>
+                              </td>
+
+                              {/* Specs & Timeline */}
+                              <td className="py-4 px-5 align-middle text-[13.5px]">
+                                <div className="text-[#EFECE5] tabular-nums">
+                                  {[
+                                    enq.built_up_area ? `${enq.built_up_area.toLocaleString("en-IN")} sq.ft` : null,
+                                    enq.number_of_floors ? `${enq.number_of_floors}F` : null,
+                                    enq.bedrooms ? `${enq.bedrooms} BHK` : null,
+                                  ]
+                                    .filter(Boolean)
+                                    .join(" · ") || <span className="text-[#7D857F]">Pending brief</span>}
+                                </div>
+                                {(enq.expected_start_date || enq.expected_completion) && (
+                                  <div className="text-xs font-mono text-[#7D857F] mt-0.5">
+                                    {[enq.expected_start_date, enq.expected_completion]
+                                      .filter(Boolean)
+                                      .join(" · ")}
+                                  </div>
+                                )}
+                              </td>
+
+                              {/* Inline-Editable Estimated Budget */}
+                              <td className="py-4 px-5 align-middle">
+                                {isEditing ? (
+                                  <div className="space-y-1.5">
+                                    <input
+                                      type="text"
+                                      autoFocus
+                                      value={draftBudget}
+                                      onChange={(e) => setDraftBudget(e.target.value)}
+                                      onKeyDown={(e) => {
+                                        if (e.key === "Enter") {
+                                          e.preventDefault();
+                                          saveBudgetEdit(enq.id);
+                                        } else if (e.key === "Escape") {
+                                          setEditingBudgetId(null);
+                                        }
+                                      }}
+                                      placeholder="₹2.5 Cr"
+                                      className="w-full px-2.5 py-1.5 bg-[#0D0F0E] border border-[#C8AE76] rounded-md text-sm font-medium text-[#EFECE5] outline-none"
+                                    />
+                                    <div className="flex items-center gap-1.5">
+                                      <button
+                                        type="button"
+                                        onClick={() => saveBudgetEdit(enq.id)}
+                                        className="inline-flex items-center gap-1 px-2.5 py-1 bg-[#3EA668] text-[#0D0F0E] rounded text-xs font-semibold cursor-pointer"
+                                      >
+                                        <Check className="w-3.5 h-3.5" /> Save
+                                      </button>
+                                      <button
+                                        type="button"
+                                        onClick={() => setEditingBudgetId(null)}
+                                        className="px-2 py-1 text-[#A4ACA6] hover:text-[#EFECE5] text-xs cursor-pointer"
+                                      >
+                                        Cancel
+                                      </button>
+                                    </div>
+                                  </div>
+                                ) : (
+                                  <button
+                                    type="button"
+                                    onClick={() => beginBudgetEdit(enq)}
+                                    title="Edit estimated budget"
+                                    className="group/budget inline-flex items-center gap-2 px-2 py-1 -mx-2 rounded-md hover:bg-white/[0.06] text-left transition-colors cursor-pointer whitespace-nowrap"
+                                  >
+                                    <span
+                                      className={`text-[14px] font-medium tabular-nums ${
+                                        enq.estimated_budget ? "text-[#EFECE5]" : "text-[#7D857F]"
+                                      }`}
+                                    >
+                                      {enq.estimated_budget || "Set budget"}
+                                    </span>
+                                    <Pencil className="w-3.5 h-3.5 text-[#7D857F] opacity-0 group-hover/budget:opacity-100 group-hover/budget:text-[#C8AE76] transition-opacity shrink-0" />
+                                  </button>
+                                )}
+                              </td>
+
+                              {/* Status (wide enough so full label never truncates) */}
+                              <td className="py-4 px-5 align-middle">
+                                <div className="relative inline-flex items-center min-w-[192px]">
+                                  <select
+                                    value={enq.status}
+                                    disabled={isPending}
+                                    onChange={(e) =>
+                                      handleStatusChange(enq.id, e.target.value as EnquiryStatus)
+                                    }
+                                    className={`w-full text-[13px] font-medium py-1.5 pl-3 pr-8 border rounded-md outline-none cursor-pointer appearance-none transition-colors [color-scheme:dark] ${cfg.bg} ${cfg.text} ${cfg.border}`}
+                                  >
+                                    {STATUS_ORDER.map((st) => (
+                                      <option key={st} value={st} className="bg-[#171B18] text-[#EFECE5]">
+                                        {STATUS_CONFIG[st].label}
+                                      </option>
+                                    ))}
+                                  </select>
+                                  <ChevronDown
+                                    className={`w-4 h-4 absolute right-2.5 pointer-events-none ${cfg.text}`}
+                                  />
+                                </div>
+                              </td>
+
+                              {/* Quick Actions (including direct Note button & expand details) */}
+                              <td className="py-4 px-5 text-right align-middle whitespace-nowrap">
+                                <div className="inline-flex items-center gap-0.5 justify-end">
+                                  <button
+                                    type="button"
+                                    onClick={() => openNotesForProject(enq)}
+                                    title={hasNote ? "View / edit note" : "Add note"}
+                                    aria-label="Project notes"
+                                    className={`relative w-7 h-7 flex items-center justify-center rounded-md transition-colors cursor-pointer ${
+                                      hasNote
+                                        ? "text-[#C8AE76] hover:bg-[#C8AE76]/15"
+                                        : "text-[#6A726D] hover:text-[#EFECE5] hover:bg-white/[0.06]"
+                                    }`}
+                                  >
+                                    <StickyNote className="w-3.5 h-3.5" />
+                                    {hasNote && (
+                                      <span className="absolute top-1 right-1 w-1.5 h-1.5 rounded-full bg-[#C8AE76]" />
+                                    )}
+                                  </button>
+                                  <a
+                                    href={waUrl}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    title="WhatsApp"
+                                    aria-label="WhatsApp"
+                                    className="w-7 h-7 flex items-center justify-center rounded-md text-[#4ADE80] hover:bg-[#22C55E]/15 transition-colors"
+                                  >
+                                    <MessageCircle className="w-3.5 h-3.5" />
+                                  </a>
+                                  <a
+                                    href={`tel:${enq.phone}`}
+                                    title="Call"
+                                    aria-label="Call"
+                                    className="w-7 h-7 flex items-center justify-center rounded-md text-[#60A5FA] hover:bg-[#3B82F6]/15 transition-colors"
+                                  >
+                                    <Phone className="w-3.5 h-3.5" />
+                                  </a>
+                                  <a
+                                    href={`mailto:${enq.email}`}
+                                    title="Email"
+                                    aria-label="Email"
+                                    className="w-7 h-7 flex items-center justify-center rounded-md text-[#9BA39D] hover:text-[#EFECE5] hover:bg-white/[0.06] transition-colors"
+                                  >
+                                    <Mail className="w-3.5 h-3.5" />
+                                  </a>
+                                  <button
+                                    type="button"
+                                    onClick={() => toggleExpand(enq)}
+                                    title="More details & notes"
+                                    aria-label="More details"
+                                    className="w-7 h-7 flex items-center justify-center rounded-md text-[#9BA39D] hover:text-[#EFECE5] hover:bg-white/[0.06] transition-colors cursor-pointer"
+                                  >
+                                    {isExpanded ? (
+                                      <ChevronUp className="w-3.5 h-3.5" />
+                                    ) : (
+                                      <ChevronDown className="w-3.5 h-3.5" />
+                                    )}
+                                  </button>
+                                </div>
+                              </td>
+                            </tr>
+
+                            {/* Expandable Details (Reference ID, Phone, Email, Address, Specs & Editable Admin Notes) */}
+                            {isExpanded && (
+                              <tr className="bg-[#111412]">
+                                <td colSpan={6} className="p-5">
+                                  <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+                                    {/* Full details */}
+                                    <div className="lg:col-span-7 space-y-4">
+                                      <div className="grid grid-cols-2 sm:grid-cols-3 gap-x-6 gap-y-4 pb-4 border-b border-white/[0.07]">
+                                        <div>
+                                          <span className="block text-xs text-[#7D857F] mb-0.5">
+                                            Reference ID
+                                          </span>
+                                          <span className="text-[13.5px] font-mono font-medium text-[#EFECE5]">
+                                            {enq.enquiry_number}
+                                          </span>
+                                        </div>
+                                        <div>
+                                          <span className="block text-xs text-[#7D857F] mb-0.5">
+                                            Phone
+                                          </span>
+                                          <a
+                                            href={`tel:${enq.phone}`}
+                                            className="text-[13.5px] font-mono text-[#93C5FD] hover:underline"
+                                          >
+                                            {enq.phone}
+                                          </a>
+                                        </div>
+                                        <div>
+                                          <span className="block text-xs text-[#7D857F] mb-0.5">
+                                            Email
+                                          </span>
+                                          <a
+                                            href={`mailto:${enq.email}`}
+                                            className="text-[13.5px] text-[#E0DDD5] hover:text-[#EFECE5] hover:underline break-all"
+                                          >
+                                            {enq.email}
+                                          </a>
+                                        </div>
+                                        <div className="col-span-2">
+                                          <span className="block text-xs text-[#7D857F] mb-0.5">
+                                            Site Address / Area
+                                          </span>
+                                          <span className="text-[13.5px] font-medium text-[#EFECE5]">
+                                            {[enq.site_location, enq.city].filter(Boolean).join(", ") || "Pending"}
+                                          </span>
+                                        </div>
+                                        <div>
+                                          <span className="block text-xs text-[#7D857F] mb-0.5">
+                                            Style
+                                          </span>
+                                          <span className="text-[13.5px] text-[#EFECE5]">
+                                            {enq.construction_style || "—"}
+                                          </span>
+                                        </div>
+                                        {[
+                                          ["Built-up", enq.built_up_area ? `${enq.built_up_area.toLocaleString("en-IN")} sq.ft` : "—"],
+                                          ["Floors", enq.number_of_floors ?? "—"],
+                                          ["Beds / Baths", `${enq.bedrooms ?? "—"} / ${enq.bathrooms ?? "—"}`],
+                                          ["Parking", enq.parking_requirements || "—"],
+                                          ["Preferred", enq.preferred_contact_method || "phone"],
+                                          ["Best time", enq.preferred_contact_time || "—"],
+                                        ].map(([lbl, val]) => (
+                                          <div key={String(lbl)}>
+                                            <span className="block text-xs text-[#7D857F] mb-0.5">
+                                              {lbl}
+                                            </span>
+                                            <span className="text-[13.5px] font-medium text-[#EFECE5] capitalize">
+                                              {val}
+                                            </span>
+                                          </div>
+                                        ))}
+                                      </div>
+
+                                      <div>
+                                        <span className="block text-xs font-medium text-[#8E9690] mb-1">
+                                          Client requirements
+                                        </span>
+                                        <p className="text-[13.5px] text-[#E0DDD5] leading-relaxed">
+                                          {enq.special_requirements || "None specified."}
+                                          {enq.alternate_phone ? ` · Alt: ${enq.alternate_phone}` : ""}
+                                        </p>
+                                      </div>
+                                    </div>
+
+                                    {/* Editable Admin Notes & Reminders */}
+                                    <div className="lg:col-span-5 rounded-lg border border-white/[0.08] bg-[#171B18] p-4 flex flex-col gap-3">
+                                      <div className="flex items-center justify-between">
+                                        <label
+                                          htmlFor={`note-${enq.id}`}
+                                          className="inline-flex items-center gap-2 text-[13.5px] font-semibold text-[#C8AE76]"
+                                        >
+                                          <StickyNote className="w-4 h-4" />
+                                          Admin notes
+                                        </label>
+                                        {noteDirty && (
+                                          <span className="text-xs text-[#FBBF24]">
+                                            Unsaved changes
+                                          </span>
+                                        )}
+                                      </div>
+
+                                      <textarea
+                                        id={`note-${enq.id}`}
+                                        ref={(el) => {
+                                          noteRefs.current[enq.id] = el;
+                                        }}
+                                        rows={4}
+                                        value={currentDraft}
+                                        onChange={(e) =>
+                                          setNoteDrafts((prev) => ({
+                                            ...prev,
+                                            [enq.id]: e.target.value,
+                                          }))
+                                        }
+                                        onKeyDown={(e) => {
+                                          if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
+                                            e.preventDefault();
+                                            saveNote(enq);
+                                          }
+                                        }}
+                                        placeholder="Write follow-ups, site visit observations, price discussions, or reminders…"
+                                        className="w-full bg-[#0F1210] border border-white/[0.08] focus:border-[#C8AE76]/60 rounded-md p-3 text-[13.5px] text-[#EFECE5] leading-relaxed outline-none resize-none placeholder:text-[#5F6762]"
+                                      />
+
+                                      <div className="flex items-center justify-between gap-2">
+                                        <span className="text-xs text-[#7D857F]">
+                                          Ctrl + Enter to save
+                                        </span>
+                                        <button
+                                          type="button"
+                                          disabled={savingNoteId === enq.id || !noteDirty}
+                                          onClick={() => saveNote(enq)}
+                                          className="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-[#EFECE5] hover:bg-white disabled:opacity-40 disabled:cursor-default text-[#0D0F0E] text-xs font-semibold rounded-md cursor-pointer transition-colors"
+                                        >
+                                          <Check className="w-3.5 h-3.5" />
+                                          <span>
+                                            {savingNoteId === enq.id ? "Saving…" : "Save note"}
+                                          </span>
+                                        </button>
+                                      </div>
+                                    </div>
+                                  </div>
+                                </td>
+                              </tr>
+                            )}
+                          </React.Fragment>
+                        );
+                      })
                     )}
-                  </React.Fragment>
-                );
-              })
-            )}
-          </tbody>
-        </table>
-      </div>
+                  </tbody>
+                </table>
+              </div>
+            </>
+          ) : (
+            <>
+              {/* Date Frame Toolbar */}
+              <div className={`${panelCls} p-3.5 flex flex-col lg:flex-row lg:items-center justify-between gap-3`}>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className="inline-flex items-center gap-1.5 text-xs text-[#7D857F] mr-1.5">
+                    <Calendar className="w-3.5 h-3.5" />
+                    Range
+                  </span>
+                  {(
+                    [
+                      ["7d", "7D"],
+                      ["30d", "30D"],
+                      ["90d", "90D"],
+                      ["all", "All"],
+                    ] as [DateRangePreset, string][]
+                  ).map(([key, label]) => (
+                    <button
+                      key={key}
+                      type="button"
+                      onClick={() => setDatePreset(key)}
+                      className={`px-3 py-1 rounded-md border text-xs font-medium cursor-pointer transition-colors ${
+                        datePreset === key
+                          ? "bg-[#EFECE5] text-[#0D0F0E] border-[#EFECE5]"
+                          : "bg-transparent text-[#9BA39D] border-white/[0.08] hover:text-[#EFECE5]"
+                      }`}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2 text-xs">
+                  <input
+                    type="date"
+                    aria-label="From date"
+                    value={customFrom}
+                    onChange={(e) => {
+                      setCustomFrom(e.target.value);
+                      setDatePreset("custom");
+                    }}
+                    className="px-2.5 py-1 bg-[#0F1210] border border-white/[0.1] rounded-md text-xs text-[#EFECE5] outline-none focus:border-[#C8AE76] [color-scheme:dark]"
+                  />
+                  <span className="text-[#6A726D]">to</span>
+                  <input
+                    type="date"
+                    aria-label="To date"
+                    value={customTo}
+                    onChange={(e) => {
+                      setCustomTo(e.target.value);
+                      setDatePreset("custom");
+                    }}
+                    className="px-2.5 py-1 bg-[#0F1210] border border-white/[0.1] rounded-md text-xs text-[#EFECE5] outline-none focus:border-[#C8AE76] [color-scheme:dark]"
+                  />
+                </div>
+              </div>
+
+              {/* Unified Date-Scoped Metrics Strip */}
+              <div className={`${panelCls} grid grid-cols-2 lg:grid-cols-5 divide-y lg:divide-y-0 lg:divide-x divide-white/[0.07]`}>
+                <div className="p-5">
+                  <p className="text-[13px] font-medium text-[#8E9690]">Records</p>
+                  <p className="mt-1.5 text-4xl font-semibold text-[#EFECE5] tabular-nums">
+                    {analytics.total}
+                  </p>
+                </div>
+                <div className="p-5">
+                  <p className="text-[13px] font-medium text-[#FCA5A5]">New / Uncontacted</p>
+                  <p className="mt-1.5 text-4xl font-semibold text-[#F87171] tabular-nums">
+                    {analytics.statusCount.new}
+                  </p>
+                  <p className="mt-1 text-xs text-[#7D857F]">{analytics.contactedRate}% contacted</p>
+                </div>
+                <div className="p-5">
+                  <p className="text-[13px] font-medium text-[#93C5FD]">Active</p>
+                  <p className="mt-1.5 text-4xl font-semibold text-[#60A5FA] tabular-nums">
+                    {analytics.statusCount.in_progress}
+                  </p>
+                </div>
+                <div className="p-5">
+                  <p className="text-[13px] font-medium text-[#86EFAC]">Completed</p>
+                  <p className="mt-1.5 text-4xl font-semibold text-[#4ADE80] tabular-nums">
+                    {analytics.statusCount.completed}
+                  </p>
+                  <p className="mt-1 text-xs text-[#7D857F]">{analytics.completedRate}% share</p>
+                </div>
+                <div className="col-span-2 lg:col-span-1 p-5">
+                  <p className="text-[13px] font-medium text-[#8E9690]">Est. Pipeline</p>
+                  <p className="mt-1.5 text-3xl font-semibold text-[#C8AE76] tabular-nums leading-10">
+                    {formatCr(analytics.totalCr)}
+                  </p>
+                </div>
+              </div>
+
+              {/* Timeline Chart */}
+              <div className={`${panelCls} p-5 sm:p-6`}>
+                <div className="flex flex-wrap items-baseline justify-between gap-2 mb-5">
+                  <h2 className="text-[15.5px] font-semibold text-[#EFECE5]">Projects over time</h2>
+                  <span className="text-xs font-mono text-[#8E9690] uppercase">
+                    {datePreset === "custom" ? `${customFrom} → ${customTo}` : datePreset}
+                  </span>
+                </div>
+                <TimelineStackedBarChart buckets={analytics.buckets} />
+              </div>
+
+              {/* Status Donut + Pipeline Bars */}
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                <div className={`${panelCls} p-5 sm:p-6`}>
+                  <h2 className="text-[15.5px] font-semibold text-[#EFECE5] mb-5">Status distribution</h2>
+                  <InteractiveDonutChart
+                    slices={analytics.statusSlices}
+                    centerLabel="RECORDS"
+                    size={196}
+                    thickness={28}
+                    onSliceClick={(key) => jumpToStatus(key)}
+                  />
+                </div>
+
+                <div className={`${panelCls} p-5 sm:p-6`}>
+                  <h2 className="text-[15.5px] font-semibold text-[#EFECE5] mb-5">Pipeline value by status</h2>
+                  <HorizontalBarChart
+                    items={analytics.budgetBars}
+                    onItemClick={(key) => jumpToStatus(key)}
+                  />
+                </div>
+              </div>
+
+              {/* Typology + Channel + Cities */}
+              <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+                <div className={`${panelCls} p-5 sm:p-6`}>
+                  <h2 className="text-[15.5px] font-semibold text-[#EFECE5] mb-5">Typology</h2>
+                  <HorizontalBarChart items={analytics.typologyBars} />
+                </div>
+
+                <div className={`${panelCls} p-5 sm:p-6`}>
+                  <h2 className="text-[15.5px] font-semibold text-[#EFECE5] mb-5">Contact channels</h2>
+                  <InteractiveDonutChart
+                    slices={analytics.channelSlices}
+                    centerLabel="CHANNELS"
+                    size={156}
+                    thickness={22}
+                  />
+                </div>
+
+                <div className={`${panelCls} p-5 sm:p-6`}>
+                  <h2 className="text-[15.5px] font-semibold text-[#EFECE5] mb-5">Top cities</h2>
+                  <HorizontalBarChart items={analytics.cityBars} />
+                </div>
+              </div>
+            </>
+          )}
+      </main>
+
+      <AddProjectModal
+        open={addModalOpen}
+        onClose={() => setAddModalOpen(false)}
+        onCreated={handleProjectCreated}
+      />
+
+      {toast && (
+        <div
+          role="status"
+          className="fixed bottom-5 right-5 z-50 px-3.5 py-2 bg-[#1D221F] text-[#EFECE5] border border-white/[0.12] text-xs font-medium rounded-md shadow-2xl"
+        >
+          {toast}
+        </div>
+      )}
     </div>
   );
 };

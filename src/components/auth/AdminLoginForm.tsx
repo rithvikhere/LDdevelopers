@@ -1,16 +1,26 @@
 "use client";
 
 import React, { useState, useTransition } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { CompanyLogo } from "@/components/brand/CompanyLogo";
+import { ArrowRight, Eye, EyeOff, Lock, Mail } from "lucide-react";
 import { loginAction } from "@/app/actions/auth";
-import { ArrowLeft, Lock, Mail, Shield, ArrowRight, CheckCircle2 } from "lucide-react";
+
+const IVORY_GOLD_BG: React.CSSProperties = {
+  backgroundColor: "#BA8B2B",
+  backgroundImage: [
+    "radial-gradient(ellipse 70% 60% at 18% 12%, rgba(235, 200, 108, 0.72) 0%, transparent 66%)",
+    "radial-gradient(ellipse 68% 60% at 88% 84%, rgba(126, 82, 12, 0.62) 0%, transparent 72%)",
+    "linear-gradient(145deg, #D9B052 0%, #BD8C2B 52%, #946816 100%)",
+  ].join(","),
+};
 
 export const AdminLoginForm: React.FC = () => {
   const router = useRouter();
   const [email, setEmail] = useState("admin@lddevelopers.com");
   const [password, setPassword] = useState("DemoSecure@2026");
+  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
 
@@ -28,139 +38,135 @@ export const AdminLoginForm: React.FC = () => {
       if (res.success && res.redirectUrl) {
         router.push(res.redirectUrl);
       } else {
-        setError(res.error || "Authentication failed. Please verify administrator credentials.");
-      }
-    });
-  };
-
-  const handleQuickDemoAdmin = () => {
-    const demoEmail = "admin@lddevelopers.com";
-    setEmail(demoEmail);
-    setPassword("DemoSecure@2026");
-    setError(null);
-
-    const formData = new FormData();
-    formData.append("email", demoEmail);
-    formData.append("password", "DemoSecure@2026");
-    formData.append("role", "admin");
-
-    startTransition(async () => {
-      const res = await loginAction(null, formData);
-      if (res.success && res.redirectUrl) {
-        router.push(res.redirectUrl);
-      } else {
-        setError(res.error || "Failed to start admin session.");
+        setError(res.error || "Invalid credentials.");
       }
     });
   };
 
   return (
-    <div className="min-h-screen bg-[#CADCAE] text-[#212121] flex flex-col justify-between selection:bg-[#E67514]/30 selection:text-[#212121]">
-      {/* Top Header */}
-      <header className="border-b border-[#212121]/20 bg-[#CADCAE]/80 backdrop-blur-md px-6 lg:px-12 py-5 flex items-center justify-between">
-        <Link href="/" className="inline-flex items-center gap-2 text-xs font-mono tracking-[0.2em] uppercase text-[#212121]/75 hover:text-[#212121] transition-colors">
-          <ArrowLeft className="w-3.5 h-3.5 text-[#E67514]" />
-          <span>Return to Studio</span>
-        </Link>
-        <CompanyLogo theme="light" />
-        <div className="w-24 hidden sm:block" />
-      </header>
+    <div
+      style={IVORY_GOLD_BG}
+      className="relative min-h-screen w-full overflow-hidden flex items-center justify-center p-5 sm:p-8 text-[#1D2422] selection:bg-[#E67514]/25 selection:text-[#1D2422]"
+    >
+      {/* Crisp tree on the left with pure white sky; smoothly fades away toward the right and bottom */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-y-0 left-0 w-full lg:w-[92%]"
+        style={{
+          WebkitMaskImage:
+            "linear-gradient(to right, rgba(0,0,0,1) 0%, rgba(0,0,0,1) 36%, rgba(0,0,0,0.52) 64%, rgba(0,0,0,0) 95%)",
+          maskImage:
+            "linear-gradient(to right, rgba(0,0,0,1) 0%, rgba(0,0,0,1) 36%, rgba(0,0,0,0.52) 64%, rgba(0,0,0,0) 95%)",
+        }}
+      >
+        <div
+          className="relative h-full w-full"
+          style={{
+            WebkitMaskImage:
+              "linear-gradient(to bottom, rgba(0,0,0,1) 0%, rgba(0,0,0,1) 78%, rgba(0,0,0,0.38) 94%, rgba(0,0,0,0) 100%)",
+            maskImage:
+              "linear-gradient(to bottom, rgba(0,0,0,1) 0%, rgba(0,0,0,1) 78%, rgba(0,0,0,0.38) 94%, rgba(0,0,0,0) 100%)",
+          }}
+        >
+          <Image
+            src="/assets/images/admin-tree-bg.jpg"
+            alt=""
+            fill
+            priority
+            unoptimized
+            sizes="100vw"
+            className="object-cover object-left-bottom mix-blend-multiply"
+          />
+        </div>
+      </div>
 
-      {/* Main Container */}
-      <main className="flex-1 flex items-center justify-center p-4 sm:p-6 lg:p-12">
-        <div className="w-full max-w-md bg-[#D3ECCD] border border-[#212121]/15 shadow-xl p-6 sm:p-10 relative isolate">
-          {/* Subtle Top Accent Bar */}
-          <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-[#06923E] via-[#E67514] to-[#06923E]" />
+      {/* Bare LD logo mark alone — top-left, transparent background */}
+      <Link
+        href="/"
+        aria-label="LD Home"
+        className="absolute left-5 top-5 sm:left-8 sm:top-7 z-20 inline-flex items-center transition-transform hover:scale-[1.04] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#E67514] rounded-sm"
+      >
+        <Image
+          src="/assets/brand/ld-mark.webp"
+          width={792}
+          height={986}
+          alt="LD"
+          unoptimized
+          className="h-14 sm:h-16 w-auto"
+        />
+      </Link>
 
-          {/* Heading */}
-          <div className="mb-8">
-            <div className="flex items-center gap-2 text-[10px] font-mono uppercase tracking-[0.22em] text-[#212121] mb-2 font-medium">
-              <Shield className="w-3.5 h-3.5 text-[#E67514]" />
-              <span>STUDIO GOVERNANCE</span>
-            </div>
-            <h1 className="font-display text-3xl font-light text-[#212121] tracking-tight">
-              Admin Dashboard Login
+      {/* Centered minimal frosted-white login card */}
+      <main className="relative z-10 w-full max-w-[380px]">
+        <div
+          style={{ backgroundColor: "rgba(255, 252, 242, 0.82)" }}
+          className="rounded-2xl border border-[#1D2422]/12 backdrop-blur-xl p-7 sm:p-8 shadow-[0_28px_70px_-24px_rgba(40,32,12,0.24)] space-y-6"
+        >
+          <div className="flex items-center justify-between">
+            <h1 className="text-2xl font-semibold tracking-tight text-[#1A211F]">
+              Admin
             </h1>
-            <p className="text-xs text-[#212121]/75 font-light mt-2 leading-relaxed">
-              Administrative portal for managing client construction enquiries, architectural briefs, and commission workflows.
-            </p>
+            <span
+              aria-hidden="true"
+              className="h-2.5 w-2.5 rounded-full bg-[#E67514]"
+            />
           </div>
 
-          {/* Error Banner */}
           {error && (
-            <div className="mb-6 p-3 bg-red-50/80 border border-red-200 text-red-700 text-xs font-light rounded-xs leading-relaxed">
+            <div
+              role="alert"
+              className="rounded-lg border border-[#EF4444]/35 bg-[#FEE2E2]/80 px-3.5 py-2.5 text-sm text-[#B91C1C]"
+            >
               {error}
             </div>
           )}
 
-          {/* Form */}
-          <form onSubmit={handleSubmit} className="space-y-5">
-            <div>
-              <label className="block text-[11px] font-mono tracking-wider text-[#212121]/75 uppercase mb-1.5 font-medium">
-                Admin Email Address
-              </label>
-              <div className="relative">
-                <Mail className="w-4 h-4 text-[#212121]/75 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-                <input
-                  type="email"
-                  required
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="admin@lddevelopers.com"
-                  className="w-full bg-white border border-[#212121]/20 focus:border-[#06923E] focus:ring-1 focus:ring-[#06923E] text-[#212121] text-sm pl-10 pr-3.5 py-2.5 transition-colors placeholder:text-[#212121]/50 outline-none"
-                />
-              </div>
+          <form onSubmit={handleSubmit} className="space-y-4">
+            <div className="relative">
+              <Mail className="w-4 h-4 text-[#6B7571] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <input
+                type="email"
+                required
+                aria-label="Email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="Email"
+                className="w-full rounded-xl bg-white border border-[#1D2422]/15 focus:border-[#E67514] text-[#1A211F] text-sm pl-10 pr-4 py-3 outline-none transition-colors placeholder:text-[#6B7571]/80"
+              />
             </div>
 
-            <div>
-              <label className="block text-[11px] font-mono tracking-wider text-[#212121]/75 uppercase mb-1.5 font-medium">
-                Security Password
-              </label>
-              <div className="relative">
-                <Lock className="w-4 h-4 text-[#212121]/75 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-                <input
-                  type="password"
-                  required
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  placeholder="••••••••••••"
-                  className="w-full bg-white border border-[#212121]/20 focus:border-[#06923E] focus:ring-1 focus:ring-[#06923E] text-[#212121] text-sm pl-10 pr-3.5 py-2.5 transition-colors placeholder:text-[#212121]/50 outline-none"
-                />
-              </div>
+            <div className="relative">
+              <Lock className="w-4 h-4 text-[#6B7571] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <input
+                type={showPassword ? "text" : "password"}
+                required
+                aria-label="Password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="Password"
+                className="w-full rounded-xl bg-white border border-[#1D2422]/15 focus:border-[#E67514] text-[#1A211F] text-sm pl-10 pr-11 py-3 outline-none transition-colors placeholder:text-[#6B7571]/80"
+              />
+              <button
+                type="button"
+                onClick={() => setShowPassword((prev) => !prev)}
+                aria-label={showPassword ? "Hide password" : "Show password"}
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-[#6B7571] hover:text-[#1A211F] transition-colors cursor-pointer"
+              >
+                {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+              </button>
             </div>
 
             <button
               type="submit"
               disabled={isPending}
-              className="w-full mt-2 inline-flex items-center justify-center gap-2 bg-[#06923E] hover:bg-[#212121] active:scale-[0.99] disabled:opacity-60 text-white py-3.5 text-xs font-semibold uppercase tracking-[0.2em] border border-[#06923E] transition-all duration-200 cursor-pointer shadow-xs"
+              className="group w-full mt-1 inline-flex items-center justify-center gap-2 rounded-xl bg-[linear-gradient(95deg,#E67514_0%,#C95E09_100%)] hover:brightness-105 active:scale-[0.99] disabled:opacity-60 text-white py-3 text-sm font-semibold shadow-[0_12px_26px_-10px_rgba(230,117,20,0.55)] transition-all cursor-pointer"
             >
-              <span>{isPending ? "AUTHENTICATING..." : "SIGN IN AS ADMIN"}</span>
-              <ArrowRight className="w-4 h-4 text-white" />
+              <span>{isPending ? "Signing in…" : "Sign in"}</span>
+              <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-0.5" />
             </button>
           </form>
-
-          {/* Quick 1-Click Demo Admin Button */}
-          <div className="mt-8 pt-6 border-t border-[#212121]/60">
-            <div className="text-[10px] font-mono uppercase tracking-[0.18em] text-[#212121]/75 mb-3 text-center">
-              Instant Access
-            </div>
-            <button
-              type="button"
-              onClick={handleQuickDemoAdmin}
-              disabled={isPending}
-              className="w-full inline-flex items-center justify-center gap-2 py-2.5 px-4 bg-transparent hover:bg-[#E67514] hover:border-[#E67514] border border-[#212121]/40 text-xs font-mono tracking-wider text-[#212121] transition-colors cursor-pointer"
-            >
-              <CheckCircle2 className="w-3.5 h-3.5 text-[#06923E]" />
-              <span>One-Click Principal Admin Demo</span>
-            </button>
-          </div>
         </div>
       </main>
-
-      {/* Footer */}
-      <footer className="border-t border-[#212121]/15 bg-[#CADCAE] py-4 px-6 text-center text-[11px] font-mono text-[#212121]/75">
-        [COMPANY NAME] ARCHITECTURAL PLATFORM &copy; {new Date().getFullYear()} — CONFIDENTIAL &amp; PROPRIETARY
-      </footer>
     </div>
   );
 };
