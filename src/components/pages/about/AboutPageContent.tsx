@@ -50,13 +50,6 @@ export const AboutPageContent: React.FC = () => (
             </span>
           </h1>
           <p className="mt-6 max-w-[30rem] text-[17px] leading-[1.65] text-[#3B4037]">{hero.lead}</p>
-          <Link
-            href={hero.cta.href}
-            className="group mt-8 inline-flex min-h-12 items-center gap-3 rounded-full bg-[#06923E] pl-6 pr-5 text-[15px] font-semibold text-white transition-colors hover:bg-[#212121] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#E67514]"
-          >
-            {hero.cta.label}
-            <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
-          </Link>
         </div>
 
         {/* The house bridges the line where the sage meets the paper body: the bottom ≈20% of the visible

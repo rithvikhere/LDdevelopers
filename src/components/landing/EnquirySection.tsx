@@ -72,32 +72,6 @@ const shadowVariants: Variants = {
   still: { opacity: 1, scaleX: 1, scaleY: 1, transition: still },
 };
 
-const PRINT_DELAY = 0.75;
-const PRINT_DURATION = 1.25;
-
-const printVariants: Variants = {
-  hidden: { clipPath: "inset(0% 0% 100% 0%)" },
-  shown: {
-    clipPath: "inset(0% 0% 0% 0%)",
-    transition: { delay: PRINT_DELAY, duration: PRINT_DURATION, ease: inOut },
-    transitionEnd: { clipPath: "none" },
-  },
-  still: { clipPath: "none", transition: still },
-};
-
-const scanVariants: Variants = {
-  hidden: { top: "0%", opacity: 0 },
-  shown: {
-    top: "100%",
-    opacity: [0, 1, 1, 0],
-    transition: {
-      top: { delay: PRINT_DELAY, duration: PRINT_DURATION, ease: inOut },
-      opacity: { delay: PRINT_DELAY, duration: PRINT_DURATION, times: [0, 0.08, 0.86, 1] },
-    },
-  },
-  still: { opacity: 0, transition: still },
-};
-
 const cornerVariants: Variants = {
   hidden: { opacity: 0, scale: 0.4 },
   shown: (i: number) => ({ opacity: 1, scale: 1, transition: { duration: 0.5, delay: 0.55 + i * 0.06, ease } }),
@@ -623,12 +597,7 @@ export const EnquirySection: React.FC = () => {
               className="relative overflow-hidden rounded-[28px] border border-white/15 bg-glass shadow-[0_40px_80px_-30px_rgba(0,0,0,0.75),inset_0_1px_0_rgba(255,255,255,0.08)] backdrop-blur-xl"
             >
               <CornerMarks />
-              <motion.span
-                aria-hidden="true"
-                variants={scanVariants}
-                className="pointer-events-none absolute inset-x-0 z-20 h-px bg-blueprint-200 shadow-[0_0_18px_3px_rgba(181,208,240,0.55)] motion-reduce:hidden"
-              />
-              <motion.div data-reveal variants={printVariants} className="p-6 sm:p-9 lg:p-11">
+              <div className="p-6 sm:p-9 lg:p-11">
                 <div className="mb-7 border-b border-white/10 pb-6 lg:mb-8 lg:pb-7">
                   <p className="text-[11px] font-mono font-semibold uppercase tracking-[0.28em] text-blueprint-200">
                     Intake desk
@@ -639,7 +608,7 @@ export const EnquirySection: React.FC = () => {
                   </p>
                 </div>
                 <EnquiryForm />
-              </motion.div>
+              </div>
             </motion.div>
           </motion.div>
         </div>

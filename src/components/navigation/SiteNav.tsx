@@ -221,6 +221,38 @@ export const SiteNav: React.FC = () => {
     setPanelOpen(false);
   };
 
+  // Same-page hash click ("/#enquiry") scrolls reliably to the Enquiry desk;
+  // cross-page clicks fall through to Next.js navigation to "/#enquiry".
+  const handleContactClick = (e: React.MouseEvent<HTMLAnchorElement>) => {
+    closeAll();
+    const hashIndex = nav.contactHref.indexOf("#");
+    if (hashIndex === -1) return;
+    const hash = nav.contactHref.slice(hashIndex + 1);
+    if (pathname === "/" && hash) {
+      const target = document.getElementById(hash);
+      if (target) {
+        e.preventDefault();
+        const top = target.getBoundingClientRect().top + window.scrollY;
+        window.scrollTo({ top, behavior: reduce ? "auto" : "smooth" });
+        window.history.replaceState(null, "", `#${hash}`);
+      }
+    }
+  };
+
+  // Ensure cross-page navigation to "/#enquiry" lands on the section after the homepage mounts
+  useEffect(() => {
+    if (pathname !== "/" || !window.location.hash) return;
+    const id = window.location.hash.slice(1);
+    const timer = window.setTimeout(() => {
+      const target = document.getElementById(id);
+      if (target) {
+        const top = target.getBoundingClientRect().top + window.scrollY;
+        window.scrollTo({ top, behavior: reduce ? "auto" : "smooth" });
+      }
+    }, 80);
+    return () => window.clearTimeout(timer);
+  }, [pathname, reduce]);
+
   const onHome = (e: React.MouseEvent<HTMLAnchorElement>) => {
     closeAll();
     if (pathname === "/") {
@@ -322,7 +354,7 @@ export const SiteNav: React.FC = () => {
                 {glide(2)}
                 <Link
                   href={nav.contactHref}
-                  onClick={closeAll}
+                  onClick={handleContactClick}
                   aria-current={active[2] ? "page" : undefined}
                   className={itemClass}
                 >
@@ -342,11 +374,10 @@ export const SiteNav: React.FC = () => {
                   animate={{ opacity: 1, y: 0, scale: 1 }}
                   exit={reduce ? { opacity: 0, transition: { duration: 0 } } : { opacity: 0, y: -8, scale: 0.98 }}
                   transition={{ duration: 0.35, ease }}
-                  className={`origin-top-right overflow-hidden rounded-[28px] border backdrop-blur-2xl backdrop-saturate-150 p-2 ${
-                    dark
-                      ? "bg-[#1C1C1C]/90 border-white/10 text-[#E9F5E4] shadow-[0_24px_60px_-20px_rgba(0,0,0,0.7)]"
-                      : "bg-[#F3F8EE]/90 border-white/70 text-[#212121] shadow-[0_24px_60px_-22px_rgba(33,33,33,0.35)]"
-                  }`}
+                  className={`origin-top-right overflow-hidden rounded-[28px] border backdrop-blur-2xl backdrop-saturate-150 p-2 ${dark
+                    ? "bg-[#1C1C1C]/90 border-white/10 text-[#E9F5E4] shadow-[0_24px_60px_-20px_rgba(0,0,0,0.7)]"
+                    : "bg-[#F3F8EE]/90 border-white/70 text-[#212121] shadow-[0_24px_60px_-22px_rgba(33,33,33,0.35)]"
+                    }`}
                 >
                   <p className="px-3 pt-2 pb-1.5 text-[11px] uppercase tracking-[0.32em] opacity-70">{nav.menuHeading}</p>
                   <motion.ul
@@ -368,11 +399,9 @@ export const SiteNav: React.FC = () => {
                             href={d.href}
                             onClick={closeAll}
                             aria-current={current ? "page" : undefined}
-                            className={`group flex items-start gap-4 rounded-2xl px-3 py-2.5 outline-none focus-visible:ring-2 focus-visible:ring-[#E67514] transition-colors duration-200 ${
-                              dark ? "hover:bg-white/[0.08] focus-visible:bg-white/[0.08]" : "hover:bg-white/70 focus-visible:bg-white/70"
-                            } ${current ? (dark ? "bg-white/[0.06]" : "bg-white/50") : ""}`}
+                            className={`group flex items-start gap-3 rounded-2xl px-3 py-2.5 outline-none focus-visible:ring-2 focus-visible:ring-[#E67514] transition-colors duration-200 ${dark ? "hover:bg-white/[0.08] focus-visible:bg-white/[0.08]" : "hover:bg-white/70 focus-visible:bg-white/70"
+                              } ${current ? (dark ? "bg-white/[0.06]" : "bg-white/50") : ""}`}
                           >
-                            <span className="font-mono text-[11px] pt-[3px] opacity-60 tabular-nums">{d.number}</span>
                             <span className="flex-1 min-w-0">
                               <span className="flex items-center gap-2 text-[15px] font-medium leading-tight">
                                 {d.label}
@@ -408,9 +437,8 @@ export const SiteNav: React.FC = () => {
           aria-controls={panelId}
           aria-label={panelOpen ? nav.closeMenu : nav.openMenu}
           onClick={() => setPanelOpen((v) => !v)}
-          className={`md:hidden relative grid place-items-center w-12 h-12 rounded-full border backdrop-blur-xl backdrop-saturate-150 outline-none focus-visible:ring-2 focus-visible:ring-[#E67514] transition-[background-color,border-color,color,box-shadow] duration-500 cursor-pointer ${
-            visible ? "pointer-events-auto" : ""
-          } ${panelOpen ? "bg-[#212121] border-[#212121] text-[#F3F8EE] shadow-[0_10px_30px_-10px_rgba(0,0,0,0.5)]" : glassClass(dark, scrolled)}`}
+          className={`md:hidden relative grid place-items-center w-12 h-12 rounded-full border backdrop-blur-xl backdrop-saturate-150 outline-none focus-visible:ring-2 focus-visible:ring-[#E67514] transition-[background-color,border-color,color,box-shadow] duration-500 cursor-pointer ${visible ? "pointer-events-auto" : ""
+            } ${panelOpen ? "bg-[#212121] border-[#212121] text-[#F3F8EE] shadow-[0_10px_30px_-10px_rgba(0,0,0,0.5)]" : glassClass(dark, scrolled)}`}
         >
           <span aria-hidden="true" className="relative block w-[22px] h-[14px]">
             <motion.span
@@ -512,11 +540,9 @@ export const SiteNav: React.FC = () => {
                                   href={d.href}
                                   onClick={closeAll}
                                   aria-current={current ? "page" : undefined}
-                                  className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-[16px] font-medium outline-none focus-visible:ring-2 focus-visible:ring-[#E67514] hover:bg-white/60 focus-visible:bg-white/60 transition-colors duration-200 ${
-                                    current ? "bg-white/50" : ""
-                                  }`}
+                                  className={`flex items-center gap-2 rounded-xl px-3 py-2.5 text-[16px] font-medium outline-none focus-visible:ring-2 focus-visible:ring-[#E67514] hover:bg-white/60 focus-visible:bg-white/60 transition-colors duration-200 ${current ? "bg-white/50" : ""
+                                    }`}
                                 >
-                                  <span className="font-mono text-[11px] opacity-60 tabular-nums">{d.number}</span>
                                   {d.label}
                                   {panelDot(current)}
                                 </Link>
@@ -532,7 +558,7 @@ export const SiteNav: React.FC = () => {
                 <motion.li variants={row}>
                   <Link
                     href={nav.contactHref}
-                    onClick={closeAll}
+                    onClick={handleContactClick}
                     aria-current={active[2] ? "page" : undefined}
                     className={panelRowClass}
                   >

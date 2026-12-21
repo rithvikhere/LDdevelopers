@@ -33,7 +33,7 @@ export const siteContent = {
     home: "Home",
     about: "About Us",
     contact: "Contact",
-    contactHref: "/contact",
+    contactHref: "/#enquiry",
     menuHeading: "Explore",
     // Phones: three-line menu button that opens a side panel
     menuLabel: "Menu",
@@ -41,17 +41,16 @@ export const siteContent = {
     closeMenu: "Close menu",
   },
 
-  // Public website navigation — five independent content routes (used by the footer).
+  // Public website navigation — four independent content routes (used by the footer).
   // The Explore hub on the homepage is the primary navigation system.
   navigation: [
     { label: "About", href: "/about", id: "about" },
     { label: "Services", href: "/services", id: "services" },
     { label: "Gallery", href: "/gallery", id: "gallery" },
-    { label: "Contact", href: "/contact", id: "contact" },
     { label: "Achievements", href: "/achievements", id: "achievements" },
   ] as NavLink[],
 
-  // Homepage Section 02 — Explore hub (editorial index of the five content routes)
+  // Homepage Section 02 — Explore hub (editorial index of the four content routes)
   explore: {
     tag: "INDEX / EXPLORE",
     title: "Explore Our World",
@@ -84,12 +83,6 @@ export const siteContent = {
       },
       {
         number: "04",
-        label: "Contact",
-        href: "/contact",
-        description: "Connect with the company's architectural and development team.",
-      },
-      {
-        number: "05",
         label: "Achievements",
         href: "/achievements",
         description: "Completed projects, company experience, and verified milestones.",
@@ -227,7 +220,6 @@ export const siteContent = {
         title: "Get in touch",
         links: [
           { label: "Start an enquiry", href: "/#enquiry" },
-          { label: "Contact details", href: "/contact" },
           { label: "Visit the studio", href: "/#design-desk" },
         ],
       },
