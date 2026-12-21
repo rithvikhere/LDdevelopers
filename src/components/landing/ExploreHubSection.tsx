@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
   animate,
   motion,
+  type MotionValue,
   useMotionValue,
   useMotionValueEvent,
   useScroll,
@@ -16,14 +17,16 @@ import { heroSerif } from "@/components/landing/hero-fonts";
 import { useHydratedReducedMotion } from "@/hooks/useHydrated";
 
 /**
- * Scroll-driven heading: the first word ("Explore") starts small inside the dark tab, travels and
- * grows with scroll until it lands in its place in the heading; the rest ("Our World") is then typed
- * out letter by letter in a heavy serif, in azure. Scrolling back up reverses both. Reduced motion shows the final state.
+ * Scroll-driven heading: the first word ("Explore") starts beside the fixed "Scroll to" cue inside
+ * the dark tab, then travels and grows with scroll until it lands in its place in the heading (while
+ * "Scroll to" stays in place and smoothly fades out); the rest ("Our World") is then typed out letter
+ * by letter in a heavy serif, in azure. Scrolling back up reverses both. Reduced motion shows the final state.
  */
 const ScrollExploreHeading: React.FC<{
   title: string;
   anchorRef: React.RefObject<HTMLSpanElement | null>;
-}> = ({ title, anchorRef }) => {
+  travelProgress: MotionValue<number>;
+}> = ({ title, anchorRef, travelProgress }) => {
   // false while hydrating (matches the server HTML); reduced motion takes over right after
   const shouldReduceMotion = useHydratedReducedMotion();
   const [first, ...restWords] = title.split(" ");
@@ -47,10 +50,11 @@ const ScrollExploreHeading: React.FC<{
     if (!anchor || !slot) return;
     const a = anchor.getBoundingClientRect();
     const w = slot.getBoundingClientRect();
-    const fontSize = parseFloat(getComputedStyle(slot).fontSize) || 1;
-    const startScale = Math.min(1, a.height / fontSize);
-    // Centre the scaled word on the anchor (the visual centre of the tab).
-    dx.set(a.left + a.width / 2 - (w.left + (w.width * startScale) / 2));
+    const anchorFont = parseFloat(getComputedStyle(anchor).fontSize) || 1;
+    const slotFont = parseFloat(getComputedStyle(slot).fontSize) || 1;
+    const startScale = Math.min(1, anchorFont / slotFont);
+    // Align the scaled word directly with the invisible "Explore" slot right after "Scroll to ".
+    dx.set(a.left - w.left);
     dy.set(a.top + a.height / 2 - (w.top + (w.height * startScale) / 2));
     s0.set(startScale);
     const slotTop = w.top + window.scrollY;
@@ -85,9 +89,14 @@ const ScrollExploreHeading: React.FC<{
   // Typewriter for the remaining words, started once the first word has landed.
   const [landed, setLanded] = useState(false);
   useMotionValueEvent(progress, "change", (p) => {
+    travelProgress.set(p);
     if (p >= 0.97) setLanded(true);
     else if (p < 0.85) setLanded(false);
   });
+
+  useEffect(() => {
+    travelProgress.set(progress.get());
+  }, [progress, travelProgress]);
 
   const typed = useMotionValue(0);
   const [count, setCount] = useState(0);
@@ -150,7 +159,11 @@ const ScrollExploreHeading: React.FC<{
  */
 export const ExploreHubSection: React.FC = () => {
   const { title } = siteContent.explore;
+  const [first] = title.split(" ");
   const tabAnchorRef = useRef<HTMLSpanElement>(null);
+  // Shared with ScrollExploreHeading so "Scroll to" smoothly fades out as "Explore" leaves the tab
+  const travelProgress = useMotionValue(0);
+  const scrollToOpacity = useTransform(travelProgress, [0, 0.65], [1, 0]);
 
   return (
     <section
@@ -161,12 +174,19 @@ export const ExploreHubSection: React.FC = () => {
       {/* Raised tab on the top-left edge — the dark panel's silhouette, as in the reference */}
       {/* The tab overlaps the panel by 2px so no hairline seam shows between the two dark shapes. */}
       <div aria-hidden="true" className="relative h-10 sm:h-14 lg:h-16">
-        <div className="absolute top-0 -bottom-[2px] left-0 w-[58%] sm:w-[44%] lg:w-[34%] bg-[#212121] rounded-tl-[28px] sm:rounded-tl-[40px] [clip-path:polygon(0_0,86%_0,100%_100%,0_100%)]" />
-        {/* Landing spot for the travelling "Explore" word (its height = the word's size in the tab) */}
-        {/* Centred in the tab: the tab is a trapezoid (86% top → 100% bottom), so its visual centre is ~46% across */}
-        <div className="absolute inset-y-0 left-0 w-[58%] sm:w-[44%] lg:w-[34%] pointer-events-none">
-          <div className="h-full w-[93%] flex items-center justify-center">
-            <span ref={tabAnchorRef} className="block w-px h-5 sm:h-7 lg:h-8" />
+        <div className="absolute top-0 -bottom-[2px] left-0 w-[68%] sm:w-[52%] lg:w-[40%] bg-[#212121] rounded-tl-[28px] sm:rounded-tl-[40px] [clip-path:polygon(0_0,86%_0,100%_100%,0_100%)]" />
+        {/* "Scroll to" stays anchored inside the tab and fades out as "Explore" travels down into the heading */}
+        {/* Centred in the trapezoid (86% top → 100% bottom), so its visual centre is ~46.5% across */}
+        <div className="absolute inset-y-0 left-0 w-[68%] sm:w-[52%] lg:w-[40%] pointer-events-none">
+          <div className="h-full w-[93%] flex items-center justify-center px-3 sm:px-5">
+            <span className="inline-flex items-baseline whitespace-nowrap font-display italic font-light tracking-tight leading-[1.04] text-[1.1rem] sm:text-[1.45rem] lg:text-[1.85rem] text-[#D3ECCD] motion-reduce:hidden">
+              <motion.span className="mr-[0.26em] will-change-[opacity]" style={{ opacity: scrollToOpacity }}>
+                Scroll to
+              </motion.span>
+              <span ref={tabAnchorRef} className="invisible select-none">
+                {first}
+              </span>
+            </span>
           </div>
         </div>
       </div>
@@ -174,7 +194,7 @@ export const ExploreHubSection: React.FC = () => {
       <div className="relative bg-[#212121] rounded-tr-[28px] sm:rounded-tr-[40px] pt-12 sm:pt-16 lg:pt-20 pb-24 sm:pb-32 lg:pb-40">
       <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-12 relative z-10">
         <div className="mb-10 sm:mb-14 lg:mb-16">
-          <ScrollExploreHeading title={title} anchorRef={tabAnchorRef} />
+          <ScrollExploreHeading title={title} anchorRef={tabAnchorRef} travelProgress={travelProgress} />
         </div>
 
         <ExploreBento />
