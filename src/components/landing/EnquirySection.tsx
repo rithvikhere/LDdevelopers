@@ -518,8 +518,8 @@ const EnquiryForm: React.FC = () => {
 /**
  * EnquirySection — homepage section 03: "Have a project? Let's talk."
  *
- * - Coming from the dark Explore panel, the blueprint board tilts up into place like a drafting table being
- *   raised (scroll-linked rotation, scale and lift), over a living blueprint backdrop that follows the pointer.
+ * - Coming from the dark Explore panel, the blueprint board slides in from the left as the section enters
+ *   (scroll-linked horizontal glide and fade), over a living, ambient blueprint backdrop.
  * - Big poster headline; "idea" and "free" are written in an architect's hand with drawn annotations.
  * - The enquiry form sits on a dark translucent card that is dropped onto the desk and then printed in by a
  *   blueprint scan line.
@@ -529,13 +529,11 @@ export const EnquirySection: React.FC = () => {
   const reduce = useHydratedReducedMotion();
   const sectionRef = useRef<HTMLElement>(null);
 
-  // Drafting-board tilt: from tilted back (and slightly turned) to upright as the section scrolls in
-  const { scrollYProgress } = useScroll({ target: sectionRef, offset: ["start end", "start 0.2"] });
-  const rise = useSpring(scrollYProgress, { stiffness: 140, damping: 30, mass: 0.35 });
-  const rotateX = useTransform(rise, [0, 1], [24, 0]);
-  const rotateZ = useTransform(rise, [0, 1], [-2.4, 0]);
-  const scale = useTransform(rise, [0, 1], [0.9, 1]);
-  const lift = useTransform(rise, [0, 1], [36, 0]);
+  // Slide-in entrance: the blueprint board glides in from the left as the section enters view
+  const { scrollYProgress } = useScroll({ target: sectionRef, offset: ["start end", "start 0.3"] });
+  const slide = useSpring(scrollYProgress, { stiffness: 140, damping: 30, mass: 0.35 });
+  const slideX = useTransform(slide, [0, 1], ["-100%", "0%"]);
+  const slideOpacity = useTransform(slide, [0, 0.25], [0.2, 1]);
 
   // Variant driving for each animated group
   const play = (amount: number) =>
@@ -548,11 +546,11 @@ export const EnquirySection: React.FC = () => {
       ref={sectionRef}
       id="enquiry"
       aria-labelledby="enquiry-heading"
-      className="relative bg-ink pt-4 [perspective:1700px] sm:pt-8"
+      className="relative overflow-x-clip bg-ink pt-4 sm:pt-8"
     >
       <motion.div
         data-reveal
-        style={reduce ? undefined : { rotateX, rotateZ, scale, y: lift, transformOrigin: "50% 100%" }}
+        style={reduce ? undefined : { x: slideX, opacity: slideOpacity }}
         className="relative overflow-hidden rounded-t-[32px] bg-blueprint-900 text-cream will-change-transform sm:rounded-t-[44px]"
       >
         <EnquiryBackdrop className="absolute inset-0" />

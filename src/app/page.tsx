@@ -34,7 +34,7 @@ export default function HomePage() {
           <ExploreHubSection />
         </div>
 
-        {/* Section 03: Enquiry — tilts up out of the dark Explore panel */}
+        {/* Section 03: Enquiry — slides in from the left */}
         <EnquirySection />
 
         {/* Section 04: Design Desk & Consultation */}

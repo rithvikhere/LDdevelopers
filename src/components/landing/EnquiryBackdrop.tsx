@@ -6,7 +6,7 @@ import React, { useEffect, useRef } from "react";
  * EnquiryBackdrop — a living blueprint-blue backdrop for the enquiry section.
  *
  * A small WebGL fragment shader (domain-warped noise) draws slow, smoke-like currents of blueprint blue.
- * It flows on its own, leans gently towards the pointer, and rests when no one is looking: it only renders
+ * It flows continuously on its own (non-interactive) and rests when no one is looking: it only renders
  * while the section is on screen and the tab is visible. It renders at half resolution (the image is soft
  * anyway), and with reduced motion it paints a single still frame. Without WebGL the CSS gradient behind
  * the canvas stays visible.
@@ -24,8 +24,6 @@ const FRAGMENT = `
 precision mediump float;
 uniform vec2 u_res;
 uniform float u_time;
-uniform vec2 u_pointer;
-uniform float u_pull;
 varying vec2 v_uv;
 
 float hash(vec2 p) {
@@ -59,11 +57,6 @@ void main() {
   vec2 p = (v_uv - 0.5) * aspect * 1.7;
   float t = u_time * 0.04;
 
-  // Lean towards the pointer: pull nearby space in, with a soft falloff
-  vec2 d = p - (u_pointer - 0.5) * aspect * 1.7;
-  float near = exp(-dot(d, d) * 2.4) * u_pull;
-  p -= d * near * 0.38;
-
   // Domain-warped noise gives the slow, folding smoke currents
   vec2 q = vec2(fbm(p + vec2(0.0, t)), fbm(p + vec2(5.2, 1.3) - t));
   vec2 r = vec2(fbm(p + 3.4 * q + vec2(1.7, 9.2) + t * 1.25),
@@ -79,7 +72,6 @@ void main() {
   col = mix(col, mid, smoothstep(0.3, 0.9, length(q)) * 0.9);
   // Light wisps stay dim so cream text on top keeps its contrast
   col = mix(col, wisp, smoothstep(0.6, 1.05, r.x * f * 1.6) * 0.32);
-  col += wisp * near * 0.08;
 
   // Soft vignette
   float vig = smoothstep(1.3, 0.2, length((v_uv - 0.5) * vec2(1.05, 1.35)));
@@ -135,13 +127,8 @@ export const EnquiryBackdrop: React.FC<{ className?: string }> = ({ className = 
 
     const uRes = gl.getUniformLocation(program, "u_res");
     const uTime = gl.getUniformLocation(program, "u_time");
-    const uPointer = gl.getUniformLocation(program, "u_pointer");
-    const uPull = gl.getUniformLocation(program, "u_pull");
 
     const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
-
-    // Pointer target (uv space) and the eased values the shader sees
-    const pointer = { x: 0.5, y: 0.5, tx: 0.5, ty: 0.5, pull: 0, tpull: 0 };
 
     const resize = () => {
       // Half resolution: the image is soft, so this costs a quarter of the pixels with no visible loss
@@ -161,8 +148,6 @@ export const EnquiryBackdrop: React.FC<{ className?: string }> = ({ className = 
     const draw = () => {
       gl.uniform2f(uRes, canvas.width, canvas.height);
       gl.uniform1f(uTime, time);
-      gl.uniform2f(uPointer, pointer.x, pointer.y);
-      gl.uniform1f(uPull, pointer.pull);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
     };
 
@@ -176,9 +161,6 @@ export const EnquiryBackdrop: React.FC<{ className?: string }> = ({ className = 
       const dt = Math.min(0.05, (now - last) / 1000);
       last = now;
       time += dt;
-      pointer.x += (pointer.tx - pointer.x) * 0.05;
-      pointer.y += (pointer.ty - pointer.y) * 0.05;
-      pointer.pull += (pointer.tpull - pointer.pull) * 0.035;
       draw();
       raf = requestAnimationFrame(frame);
     };
@@ -203,22 +185,6 @@ export const EnquiryBackdrop: React.FC<{ className?: string }> = ({ className = 
     });
     io.observe(canvas);
 
-    const onPointerMove = (e: PointerEvent) => {
-      if (!onScreen || reduceMotion.matches) return;
-      const rect = canvas.getBoundingClientRect();
-      const x = (e.clientX - rect.left) / rect.width;
-      const y = 1 - (e.clientY - rect.top) / rect.height;
-      const inside = x >= 0 && x <= 1 && y >= 0 && y <= 1;
-      if (inside) {
-        pointer.tx = x;
-        pointer.ty = y;
-      }
-      pointer.tpull = inside ? 1 : 0;
-    };
-    const onPointerLeave = () => {
-      pointer.tpull = 0;
-    };
-
     const ro = new ResizeObserver(() => {
       resize();
       if (!raf) draw();
@@ -237,9 +203,7 @@ export const EnquiryBackdrop: React.FC<{ className?: string }> = ({ className = 
       }, 160);
     };
 
-    window.addEventListener("pointermove", onPointerMove, { passive: true });
     window.addEventListener("scroll", onScroll, { passive: true });
-    document.documentElement.addEventListener("pointerleave", onPointerLeave);
     document.addEventListener("visibilitychange", update);
     reduceMotion.addEventListener("change", update);
     resize();
@@ -250,9 +214,7 @@ export const EnquiryBackdrop: React.FC<{ className?: string }> = ({ className = 
       window.clearTimeout(scrollTimer);
       io.disconnect();
       ro.disconnect();
-      window.removeEventListener("pointermove", onPointerMove);
       window.removeEventListener("scroll", onScroll);
-      document.documentElement.removeEventListener("pointerleave", onPointerLeave);
       document.removeEventListener("visibilitychange", update);
       reduceMotion.removeEventListener("change", update);
       gl.deleteBuffer(buffer);
